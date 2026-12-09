@@ -1,0 +1,2597 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商品條碼與盤點表</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+
+        :root {
+            --background: oklch(1 0 0);
+            --foreground: oklch(0.145 0 0);
+            --card: oklch(1 0 0);
+            --card-foreground: oklch(0.145 0 0);
+            --popover: oklch(1 0 0);
+            --popover-foreground: oklch(0.145 0 0);
+            --primary: oklch(0.205 0 0);
+            --primary-foreground: oklch(0.985 0 0);
+            --secondary: oklch(0.97 0 0);
+            --secondary-foreground: oklch(0.205 0 0);
+            --muted: oklch(0.97 0 0);
+            --muted-foreground: oklch(0.556 0 0);
+            --accent: oklch(0.97 0 0);
+            --accent-foreground: oklch(0.205 0 0);
+            --destructive: oklch(0.577 0.245 27.325);
+            --border: oklch(0.922 0 0);
+            --input: oklch(0.922 0 0);
+            --ring: oklch(0.708 0 0);
+            --radius: 0.625rem;
+            --radius-lg: var(--radius);
+            --radius-xl: calc(var(--radius) * 1.4);
+        }
+        .dark {
+            --background: oklch(0.145 0 0);
+            --foreground: oklch(0.985 0 0);
+            --card: oklch(0.205 0 0);
+            --card-foreground: oklch(0.985 0 0);
+            --popover: oklch(0.205 0 0);
+            --popover-foreground: oklch(0.985 0 0);
+            --primary: oklch(0.922 0 0);
+            --primary-foreground: oklch(0.205 0 0);
+            --secondary: oklch(0.269 0 0);
+            --secondary-foreground: oklch(0.985 0 0);
+            --muted: oklch(0.269 0 0);
+            --muted-foreground: oklch(0.708 0 0);
+            --accent: oklch(0.269 0 0);
+            --accent-foreground: oklch(0.985 0 0);
+            --destructive: oklch(0.704 0.191 22.216);
+            --border: oklch(1 0 0 / 10%);
+            --input: oklch(1 0 0 / 15%);
+            --ring: oklch(0.556 0 0);
+        }
+        html, body {
+            font-family: Geist, "Noto Sans TC", "Helvetica Neue", Helvetica, Arial, sans-serif;
+            background: var(--background);
+            color: var(--foreground);
+        }
+        .ui-card {
+            background: var(--card);
+            color: var(--card-foreground);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xl);
+            box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+        }
+        .ui-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.375rem;
+            height: 2rem;
+            padding: 0 0.625rem;
+            border: 1px solid transparent;
+            border-radius: var(--radius-lg);
+            background-clip: padding-box;
+            font-size: 0.875rem;
+            font-weight: 500;
+            line-height: 1.25rem;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: background-color 150ms, transform 150ms;
+        }
+        .ui-btn:focus-visible {
+            outline: none;
+            border-color: var(--ring);
+            box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent);
+        }
+        .ui-btn:active { transform: translateY(1px); }
+        .ui-btn-primary { background: var(--primary); color: var(--primary-foreground); }
+        .ui-btn-primary:hover { background: color-mix(in oklch, var(--primary) 80%, transparent); }
+        .ui-btn-secondary { background: var(--secondary); color: var(--secondary-foreground); }
+        .ui-btn-secondary:hover { background: color-mix(in oklch, var(--secondary), var(--foreground) 5%); }
+        .ui-btn-icon { width: 2rem; padding: 0; }
+        .ui-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 2rem;
+            height: 2rem;
+            flex-shrink: 0;
+            border-radius: var(--radius-lg);
+            background: var(--secondary);
+            color: var(--secondary-foreground);
+            font-size: 0.875rem;
+        }
+        .ui-input, .ui-select {
+            height: 2rem;
+            border: 1px solid var(--input);
+            border-radius: var(--radius-lg);
+            background: transparent;
+            color: var(--foreground);
+            font-size: 0.875rem;
+            font-weight: 400;
+            line-height: 1.25rem;
+            box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+        }
+        .ui-input { width: 100%; padding: 0 0.625rem 0 2rem; }
+        .ui-select { width: auto; min-width: 8rem; padding: 0 0.5rem; background: var(--card); }
+        .ui-input::placeholder { color: var(--muted-foreground); }
+        .ui-input:focus, .ui-select:focus {
+            outline: none;
+            border-color: var(--ring);
+            box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent);
+        }
+        .ui-badge {
+            display: inline-flex;
+            align-items: center;
+            border: 1px solid var(--border);
+            border-radius: 9999px;
+            background: var(--background);
+            color: var(--foreground);
+            padding: 0.125rem 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+            line-height: 1rem;
+        }
+        .ui-muted { color: var(--muted-foreground); }
+        .ui-dropzone {
+            border: 1px dashed var(--border);
+            background: var(--muted);
+            border-radius: var(--radius-lg);
+        }
+        .ui-overlay { background: oklch(0 0 0 / 50%); }
+        .ui-dialog {
+            background: var(--popover);
+            color: var(--popover-foreground);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xl);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+        .ui-tab {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.375rem;
+            padding: 0 0.75rem 0.75rem;
+            border-bottom: 2px solid transparent;
+            background: transparent;
+            color: var(--muted-foreground);
+            font-size: 0.875rem;
+            font-weight: 500;
+            line-height: 1.25rem;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+        .ui-tab-active {
+            color: var(--foreground);
+            border-bottom-color: var(--foreground);
+        }
+        .ui-line { border-color: var(--border); }
+        .ui-table { width: 100%; text-align: left; border-collapse: collapse; font-size: 0.875rem; }
+        .ui-table thead { background: var(--muted); position: sticky; top: 0; z-index: 10; }
+        .ui-table th {
+            padding: 0.625rem 0.75rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--muted-foreground);
+            border-bottom: 1px solid var(--border);
+        }
+        .ui-table td { padding: 0.625rem 0.75rem; border-bottom: 1px solid var(--border); }
+        .ui-row:hover { background: var(--muted); }
+        .ui-row-miss { background: color-mix(in oklch, var(--destructive) 8%, transparent); }
+        .ui-mono { font-family: "Geist Mono", "Noto Sans TC", ui-monospace, monospace; }
+        .ui-miss { color: var(--destructive); }
+        .col-chk { accent-color: var(--primary); width: 1rem; height: 1rem; }
+        .ui-check {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            font-size: 0.75rem;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .ui-check:hover { background: var(--muted); }
+    
+
+        :root {
+            --background: oklch(1 0 0);
+            --foreground: oklch(0.145 0 0);
+            --card: oklch(1 0 0);
+            --card-foreground: oklch(0.145 0 0);
+            --popover: oklch(1 0 0);
+            --popover-foreground: oklch(0.145 0 0);
+            --primary: oklch(0.205 0 0);
+            --primary-foreground: oklch(0.985 0 0);
+            --secondary: oklch(0.97 0 0);
+            --secondary-foreground: oklch(0.205 0 0);
+            --muted: oklch(0.97 0 0);
+            --muted-foreground: oklch(0.556 0 0);
+            --accent: oklch(0.97 0 0);
+            --accent-foreground: oklch(0.205 0 0);
+            --destructive: oklch(0.577 0.245 27.325);
+            --border: oklch(0.922 0 0);
+            --input: oklch(0.922 0 0);
+            --ring: oklch(0.708 0 0);
+            --chart-1: oklch(0.87 0 0);
+            --chart-2: oklch(0.556 0 0);
+            --chart-3: oklch(0.439 0 0);
+            --chart-4: oklch(0.371 0 0);
+            --chart-5: oklch(0.269 0 0);
+            --radius: 0.625rem;
+            --sidebar: oklch(0.985 0 0);
+            --sidebar-foreground: oklch(0.145 0 0);
+            --sidebar-primary: oklch(0.205 0 0);
+            --sidebar-primary-foreground: oklch(0.985 0 0);
+            --sidebar-accent: oklch(0.97 0 0);
+            --sidebar-accent-foreground: oklch(0.205 0 0);
+            --sidebar-border: oklch(0.922 0 0);
+            --sidebar-ring: oklch(0.708 0 0);
+            --radius-lg: var(--radius);
+            --radius-xl: calc(var(--radius) * 1.4);
+        }
+        .dark {
+            --background: oklch(0.145 0 0);
+            --foreground: oklch(0.985 0 0);
+            --card: oklch(0.205 0 0);
+            --card-foreground: oklch(0.985 0 0);
+            --popover: oklch(0.205 0 0);
+            --popover-foreground: oklch(0.985 0 0);
+            --primary: oklch(0.922 0 0);
+            --primary-foreground: oklch(0.205 0 0);
+            --secondary: oklch(0.269 0 0);
+            --secondary-foreground: oklch(0.985 0 0);
+            --muted: oklch(0.269 0 0);
+            --muted-foreground: oklch(0.708 0 0);
+            --accent: oklch(0.269 0 0);
+            --accent-foreground: oklch(0.985 0 0);
+            --destructive: oklch(0.704 0.191 22.216);
+            --border: oklch(1 0 0 / 10%);
+            --input: oklch(1 0 0 / 15%);
+            --ring: oklch(0.556 0 0);
+            --chart-1: oklch(0.87 0 0);
+            --chart-2: oklch(0.556 0 0);
+            --chart-3: oklch(0.439 0 0);
+            --chart-4: oklch(0.371 0 0);
+            --chart-5: oklch(0.269 0 0);
+            --sidebar: oklch(0.205 0 0);
+            --sidebar-foreground: oklch(0.985 0 0);
+            --sidebar-primary: oklch(0.488 0.243 264.376);
+            --sidebar-primary-foreground: oklch(0.985 0 0);
+            --sidebar-accent: oklch(0.269 0 0);
+            --sidebar-accent-foreground: oklch(0.985 0 0);
+            --sidebar-border: oklch(1 0 0 / 10%);
+            --sidebar-ring: oklch(0.556 0 0);
+        }
+        html, body {
+            font-family: Geist, "Noto Sans TC", "Helvetica Neue", Helvetica, Arial, sans-serif;
+            background: var(--background);
+            color: var(--foreground);
+        }
+        #preview-area {
+            background: #ffffff !important;
+            --preview-font-size: 10px;
+            --preview-brand-font-size: 12px;
+            --preview-item-font-size: 12px;
+        }
+        #preview-area > table,
+        #preview-area .a4-page > table {
+            width: calc(210mm - 8mm - 2px);
+            min-width: calc(210mm - 8mm - 2px);
+            flex: 0 0 auto;
+            box-sizing: border-box;
+        }
+        #preview-area.is-sheet-preview {
+            flex-direction: column;
+            align-items: center;
+        }
+        .sheet-pack { display: none; width: 100%; }
+        .sheet-pack.is-active {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.75rem;
+        }
+        .a4-page {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .page-label {
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--muted-foreground);
+        }
+        #preview-area,
+        #preview-area * {
+            font-family: "Geist Mono", "Noto Sans TC", ui-monospace, monospace !important;
+            color: #111111 !important;
+        }
+        .bg-print-gray {
+            background-color: #c8c8c8;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        .border-print-gray {
+            border-color: #c8c8c8;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        .bg-print-gray-soft {
+            background-color: #c8c8c8;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        .bg-size {
+            background-color: #c8c8c8;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        .section-body.is-collapsed {
+            height: 0 !important;
+            min-height: 0 !important;
+            overflow: hidden !important;
+            visibility: hidden !important;
+            padding-top: 0 !important;
+            padding-bottom: 0 !important;
+            margin: 0 !important;
+            gap: 0 !important;
+            border: none !important;
+        }
+        .page-section.is-collapsed {
+            gap: 0;
+            flex: none !important;
+        }
+        .ui-card {
+            background: var(--card);
+            color: var(--card-foreground);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xl);
+            box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+        }
+        .ui-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.375rem;
+            height: 2rem;
+            padding: 0 0.625rem;
+            border: 1px solid transparent;
+            border-radius: var(--radius-lg);
+            background-clip: padding-box;
+            font-size: 0.875rem;
+            font-weight: 500;
+            line-height: 1.25rem;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: background-color 150ms, transform 150ms;
+        }
+        .ui-btn:focus-visible {
+            outline: none;
+            border-color: var(--ring);
+            box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent);
+        }
+        .ui-btn:active { transform: translateY(1px); }
+        .ui-btn-primary { background: var(--primary); color: var(--primary-foreground); }
+        .ui-btn-primary:hover { background: color-mix(in oklch, var(--primary) 80%, transparent); }
+        .ui-btn-secondary { background: var(--secondary); color: var(--secondary-foreground); }
+        .ui-btn-secondary:hover { background: color-mix(in oklch, var(--secondary), var(--foreground) 5%); }
+        .ui-btn-icon { width: 2rem; padding: 0; }
+        .ui-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 2rem;
+            height: 2rem;
+            flex-shrink: 0;
+            border-radius: var(--radius-lg);
+            background: var(--secondary);
+            color: var(--secondary-foreground);
+            font-size: 0.875rem;
+        }
+        .ui-input {
+            width: 100%;
+            height: 2rem;
+            padding: 0 0.625rem 0 2rem;
+            border: 1px solid var(--input);
+            border-radius: var(--radius-lg);
+            background: transparent;
+            color: var(--foreground);
+            font-size: 0.875rem;
+            font-weight: 400;
+            line-height: 1.25rem;
+            box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+        }
+        .ui-input::placeholder { color: var(--muted-foreground); }
+        .ui-input:focus {
+            outline: none;
+            border-color: var(--ring);
+            box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent);
+        }
+        .ui-badge {
+            display: inline-flex;
+            align-items: center;
+            border: 1px solid var(--border);
+            border-radius: 9999px;
+            background: var(--background);
+            color: var(--foreground);
+            padding: 0.125rem 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+            line-height: 1rem;
+        }
+        .ui-muted { color: var(--muted-foreground); }
+        .ui-dropzone {
+            border: 1px dashed var(--border);
+            background: var(--muted);
+            border-radius: var(--radius-lg);
+        }
+        .ui-overlay { background: oklch(0 0 0 / 50%); }
+        .ui-dialog {
+            background: var(--popover);
+            color: var(--popover-foreground);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xl);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+        #row-height-range,
+        #font-size-range,
+        #font-size-brand-range,
+        #font-size-item-range { accent-color: var(--primary); }
+        .adjust-footer {
+            position: fixed;
+            z-index: 40;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 8px 16px;
+            border-top: 1px solid var(--border);
+            box-shadow: 0 -8px 16px rgb(0 0 0 / 0.04);
+        }
+        .adjust-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+        .adjust-field {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex: 1 1 150px;
+            min-width: 140px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        .adjust-input {
+            width: 100%;
+            min-width: 0;
+            padding: 0 0.5rem;
+        }
+        .adjust-control {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1 1 170px;
+            min-width: 150px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            line-height: 1rem;
+        }
+        .adjust-control span,
+        .adjust-field span { white-space: nowrap; }
+        .adjust-control input[type="range"] {
+            flex: 1 1 auto;
+            width: 100%;
+            min-width: 48px;
+            cursor: pointer;
+        }
+        .adjust-footer .ui-check {
+            height: 2rem;
+            padding: 0 0.5rem;
+            flex: 0 1 auto;
+        }
+        .adjust-file-name {
+            max-width: 7rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-weight: 400;
+        }
+        .adjust-file-name.hidden { display: none; }
+        
+        /* A4 嚴格列印與置中設定，減少最外圍邊距留白，極大化寬度利用 */
+        @page {
+            size: A4 portrait;
+            margin: 5mm 4mm;
+        }
+        @media print {
+            .no-print { display: none !important; }
+            html, body, main {
+                min-height: 0 !important;
+                height: auto !important;
+                background: white !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            main { gap: 0 !important; }
+            .print-container { 
+                box-shadow: none !important; 
+                border: none !important; 
+                padding: 0 !important;
+                margin: 0 auto !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                display: flex;
+                justify-content: center;
+                align-items: flex-start;
+            }
+            #preview-area {
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 auto !important;
+                border: none !important;
+                padding: 0 !important;
+            }
+            #preview-area > table,
+            #preview-area .a4-page > table {
+                width: calc(210mm - 8mm - 2px) !important;
+                min-width: calc(210mm - 8mm - 2px) !important;
+                max-width: calc(210mm - 8mm - 2px) !important;
+                flex: 0 0 auto !important;
+            }
+            .sheet-pack { display: block !important; }
+            .sheet-pack.is-empty {
+                display: none !important;
+                break-before: auto !important;
+                page-break-before: auto !important;
+            }
+            .sheet-pack:not(.is-empty) ~ .sheet-pack:not(.is-empty),
+            .a4-page + .a4-page {
+                break-before: page;
+                page-break-before: always;
+            }
+            .a4-page { break-inside: avoid; page-break-inside: avoid; }
+            .page-label { display: none !important; }
+        }
+    
+        @media print {
+            #pageStep1, #pageTabs, header, footer, #columnModal, #toast, #custom-modal {
+                display: none !important;
+            }
+        }
+    </style>
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('theme');
+                var dark = saved === 'dark' || (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                if (dark) document.documentElement.classList.add('dark');
+            } catch (e) {}
+        })();
+    </script>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <header class="no-print border-b" style="background: var(--background); color: var(--foreground); border-color: var(--border);">
+        <div class="max-w-[1440px] mx-auto px-6 py-4 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+            <div class="flex items-center gap-3">
+                <span class="ui-icon" aria-hidden="true"><i class="fa-solid fa-boxes-stacked"></i></span>
+                <div>
+                    <h1 class="text-lg font-medium leading-tight">商品條碼與盤點表</h1>
+                    <p class="text-sm font-medium leading-5 ui-muted">載入主檔與待查條碼後，直接排出 A4 盤點表</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <div id="dbStatusBadge" class="ui-badge">
+                    <i class="fa-solid fa-circle-check mr-1.5"></i>
+                    <span id="dbStatusLabel">主資料庫尚未載入</span>
+                </div>
+                <button type="button" id="theme-toggle" class="ui-btn ui-btn-secondary ui-btn-icon" onclick="toggleTheme()" aria-label="切換深色模式">
+                    <i id="theme-icon" class="fa-solid fa-moon"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-[1440px] w-full mx-auto px-6 py-8 flex-1 flex flex-col gap-6">
+        <section id="sectionPreview" class="ui-card p-6 flex-1 flex flex-col print-container">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-6 mb-6 border-b gap-3 no-print" style="border-color: var(--border);">
+                <div>
+                    <h2 class="text-base font-medium leading-7">表格視覺預覽 (A4 滿版智慧排版)</h2>
+                    <p class="text-sm font-medium leading-5 ui-muted mt-1">系統會根據目前行高動態增減空白列數，確保直式列印時剛好完美填滿單頁 A4。多個工作表時，每個工作表從新的一頁開始。</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="openColumnModal()" class="ui-btn ui-btn-secondary whitespace-nowrap">
+                        <i class="fa-solid fa-columns"></i>
+                        <span>自訂欄位</span>
+                    </button>
+                    <div id="stats-badge" class="ui-badge">
+                        請載入 all-item-list.xlsx 與待查條碼
+                    </div>
+                </div>
+            </div>
+
+            <div id="sheet-tabs-preview" class="no-print hidden flex flex-wrap border-b ui-line"></div>
+            <div class="overflow-x-auto flex-1 flex justify-center w-full">
+                <div id="preview-area" class="w-full bg-white overflow-hidden flex justify-center items-start py-4">
+                </div>
+            </div>
+        </section>
+
+        <section id="sectionMatch" class="page-section no-print flex flex-col gap-4">
+            <div class="flex items-center justify-between gap-3">
+                <h2 class="text-base font-medium leading-7">比對結果</h2>
+                <button type="button" class="section-toggle ui-btn ui-btn-secondary ui-btn-icon" onclick="togglePageSection('sectionMatch')" aria-expanded="true" aria-controls="sectionMatchBody" aria-label="摺疊比對結果">
+                    <i class="fa-solid fa-chevron-up" aria-hidden="true"></i>
+                </button>
+            </div>
+            <div id="sectionMatchBody" class="section-body flex flex-col gap-4">
+            <div class="flex border-b ui-line justify-between items-center overflow-x-auto gap-3">
+                <div class="flex">
+                    <button onclick="switchTab('batch')" id="tabBatch" class="ui-tab ui-tab-active">
+                        <i class="fa-solid fa-table-list"></i>
+                        <span>批次對照</span>
+                        <span id="batchTabBadge" class="ui-badge ui-mono">0</span>
+                    </button>
+                    <button onclick="switchTab('single')" id="tabSingle" class="ui-tab">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <span>單筆檢索</span>
+                    </button>
+                </div>
+                <button onclick="openColumnModal()" class="ui-btn ui-btn-secondary mb-2 whitespace-nowrap">
+                    <i class="fa-solid fa-columns"></i>
+                    <span>自訂欄位與多層次排序/匯出</span>
+                </button>
+            </div>
+
+            <div id="sheet-tabs" class="no-print hidden flex flex-wrap border-b ui-line"></div>
+            <div id="sectionBatch" class="space-y-4">
+                <div class="ui-card p-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+                    <div class="flex items-center flex-wrap gap-4 text-sm font-medium">
+                        <span class="ui-muted whitespace-nowrap">總匯入：<strong id="statTotal" style="color: var(--foreground);">0</strong></span>
+                        <span class="whitespace-nowrap">已匹配：<strong id="statMatched">0</strong></span>
+                        <span class="ui-miss whitespace-nowrap">未找到：<strong id="statUnmatched">0</strong></span>
+                        <span class="ui-muted whitespace-nowrap">合併後列數：<strong id="statRows" style="color: var(--foreground);">0</strong></span>
+                    </div>
+                    <button onclick="window.openExportModal()" class="ui-btn ui-btn-primary whitespace-nowrap">
+                        <i class="fa-solid fa-file-arrow-down"></i>
+                        <span>匯出比對 Excel (.xlsx)</span>
+                    </button>
+                </div>
+                <div class="ui-card overflow-hidden">
+                    <div class="overflow-x-auto max-h-[420px]">
+                        <table class="ui-table">
+                            <thead id="batchTableHead"></thead>
+                            <tbody id="batchTableBody">
+                                <tr>
+                                    <td colspan="5" class="p-12 text-center ui-muted">
+                                        <p class="font-medium mb-1" style="color: var(--foreground);">尚未上傳待查條碼清單</p>
+                                        <p class="text-sm font-medium">選擇主檔與條碼檔後，會自動比對並排出盤點表。</p>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="sectionSingle" class="space-y-4 hidden">
+                <div class="ui-card p-6 space-y-3">
+                    <label for="singleInput" class="block text-sm font-medium">輸入國際條碼、商品條碼、商品名稱或品牌：</label>
+                    <div class="relative flex items-center">
+                        <span class="absolute left-0 pl-2.5 ui-muted">
+                            <i class="fa-solid fa-barcode text-sm"></i>
+                        </span>
+                        <input type="text" id="singleInput" oninput="handleSingleSearch()" placeholder="請輸入條碼（自動支援領頭 0 容錯比對）或關鍵字..." class="ui-input">
+                    </div>
+                </div>
+                <div class="ui-card overflow-hidden">
+                    <div class="p-4 border-b ui-line flex justify-between items-center" style="background: var(--muted);">
+                        <span class="text-sm font-medium">搜尋結果明細</span>
+                        <span id="singleCount" class="ui-badge">共 0 筆</span>
+                    </div>
+                    <div class="overflow-x-auto max-h-[420px]">
+                        <table class="ui-table">
+                            <thead>
+                                <tr>
+                                    <th>國際條碼</th>
+                                    <th>商品條碼</th>
+                                    <th>品牌名稱</th>
+                                    <th>商品代號</th>
+                                    <th>商品名稱</th>
+                                    <th>顏色</th>
+                                    <th>尺寸</th>
+                                </tr>
+                            </thead>
+                            <tbody id="singleTableBody">
+                                <tr>
+                                    <td colspan="7" class="p-12 text-center ui-muted">請在上方輸入條碼或關鍵字開始即時檢索</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer id="adjust-footer" class="adjust-footer no-print" style="background: var(--background);">
+        <div class="adjust-row">
+            <label class="ui-btn ui-btn-primary cursor-pointer" data-hint="選擇主商品資料庫。載入後會用國際條碼與商品條碼做比對。這兩欄都是空的列，才用商品代號。" title="選擇主商品資料庫。載入後會用國際條碼與商品條碼做比對。這兩欄都是空的列，才用商品代號。">
+                <i class="fa-solid fa-upload"></i>主檔
+                <span id="masterFileName" class="adjust-file-name hidden"></span>
+                <input type="file" id="masterFileUpload" accept=".xlsx, .xls, .csv" class="hidden" onchange="handleMasterUpload(event)">
+            </label>
+            <label class="ui-btn ui-btn-primary cursor-pointer" data-hint="選擇只有商品條碼的 Excel。檔案裡的每個工作表都會各自比對，重複出現的次數會加總成數量。" title="選擇只有商品條碼的 Excel。檔案裡的每個工作表都會各自比對，重複出現的次數會加總成數量。">
+                <i class="fa-solid fa-cloud-arrow-up"></i>條碼
+                <span id="file-name-display" class="adjust-file-name hidden"></span>
+                <input type="file" id="batchFileUpload" accept=".xlsx, .xls, .csv" class="hidden" onchange="handleBatchUpload(event)">
+            </label>
+            <label class="adjust-field" title="品牌標題，留空不填">
+                <span>BRAND</span>
+                <input type="text" id="brand-input" placeholder="品牌標題" class="ui-input adjust-input" oninput="updateBrandDisplay()">
+            </label>
+            <label class="adjust-field" title="補充資料，留空不填">
+                <span>INFO</span>
+                <input type="text" id="info-input" placeholder="補充資料" class="ui-input adjust-input" oninput="updateBrandDisplay()">
+            </label>
+            <button type="button" onclick="triggerExport()" id="export-btn" class="ui-btn ui-btn-secondary" title="匯出排版後 Excel，自動填滿 A4">
+                <i class="fa-solid fa-file-excel"></i>匯出
+            </button>
+            <button type="button" onclick="window.print()" id="print-btn" class="ui-btn ui-btn-secondary" title="列印或存成 A4 PDF">
+                <i class="fa-solid fa-print"></i>列印
+            </button>
+        </div>
+        <div class="adjust-row">
+            <label class="adjust-control" title="調整時會自動增減行數，填滿 A4">
+                <span>行高 <strong id="row-height-val">64px</strong></span>
+                <input type="range" id="row-height-range" min="24" max="80" step="4" value="64" oninput="changeRowHeight(this.value)">
+            </label>
+            <label class="adjust-control" title="商品代號跟隨所有字體">
+                <span>所有字體 <strong id="font-size-val">10px</strong></span>
+                <input type="range" id="font-size-range" min="10" max="16" step="1" value="10" oninput="changePreviewFontSize(this.value)">
+            </label>
+            <label class="adjust-control" title="只改 BRAND 與 INFO 裡填的內容">
+                <span>BRAND / INFO <strong id="font-size-brand-val">12px</strong></span>
+                <input type="range" id="font-size-brand-range" min="10" max="16" step="1" value="12" oninput="changeBrandFontSize(this.value)">
+            </label>
+            <label class="adjust-control" title="只改商品名稱和顏色，不含商品代號">
+                <span>ITEM / COLOUR <strong id="font-size-item-val">12px</strong></span>
+                <input type="range" id="font-size-item-range" min="10" max="16" step="1" value="12" oninput="changeItemFontSize(this.value)">
+            </label>
+            <label class="ui-check" title="每個 ITEM 之間插入空行">
+                <input type="checkbox" id="item-gap-toggle" checked onchange="toggleItemGap(this.checked)">
+                <span>ITEM 空行</span>
+            </label>
+            <label class="ui-check" title="多個商品代號顯示在 ITEM 與 COLOUR">
+                <input type="checkbox" id="multi-code-toggle" checked onchange="toggleMultiCode(this.checked)">
+                <span>多個代號</span>
+            </label>
+        </div>
+    </footer>
+
+<!-- Column Customization & Sorting Modal -->
+    <div id="columnModal" class="ui-overlay fixed inset-0 z-50 flex items-center justify-center p-4 hidden overflow-y-auto">
+        <div class="ui-dialog max-w-2xl w-full p-6 space-y-6 my-8 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b ui-line pb-4">
+                <h3 class="font-medium text-lg flex items-center gap-2">
+                    <i class="fa-solid fa-columns"></i> 選擇顯示欄位與設定多層次排序
+                </h3>
+                <button onclick="window.closeColumnModal()" class="ui-btn ui-btn-secondary ui-btn-icon" aria-label="關閉">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Section 1: Column Selection -->
+            <div class="space-y-3">
+                <div class="flex justify-between items-center text-sm font-medium">
+                    <span>1. 選擇表格與匯出欄位</span>
+                    <div class="flex items-center gap-2">
+                        <button onclick="window.toggleAllColumns(true)" class="ui-btn ui-btn-secondary">全選</button>
+                        <button onclick="window.toggleAllColumns(false)" class="ui-btn ui-btn-secondary">全不選</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3" id="columnCheckboxes">
+                    <label class="ui-check">
+                        <input type="checkbox" value="index" class="col-chk" onchange="window.updateColumnSelection()">
+                        <span>序號 (#)</span>
+                    </label>
+                    <label class="ui-check">
+                        <input type="checkbox" value="inputBarcode" class="col-chk" onchange="window.updateColumnSelection()">
+                        <span>輸入條碼</span>
+                    </label>
+                    <label class="ui-check">
+                        <input type="checkbox" value="status" class="col-chk" onchange="window.updateColumnSelection()">
+                        <span>匹配狀態</span>
+                    </label>
+                    <label class="ui-check">
+                        <input type="checkbox" value="intlBarcode" class="col-chk" onchange="window.updateColumnSelection()">
+                        <span>國際條碼</span>
+                    </label>
+                    <label class="ui-check">
+                        <input type="checkbox" value="prodBarcode" class="col-chk" onchange="window.updateColumnSelection()">
+                        <span>商品條碼</span>
+                    </label>
+                    <label class="ui-check">
+                        <input type="checkbox" value="brandName" class="col-chk" onchange="window.updateColumnSelection()">
+                        <span>品牌名稱</span>
+                    </label>
+                    <label class="ui-check">
+                        <input type="checkbox" value="prodCode" checked class="col-chk" onchange="window.updateColumnSelection()">
+                        <span>商品代號</span>
+                    </label>
+                    <label class="ui-check">
+                        <input type="checkbox" value="prodName" checked class="col-chk" onchange="window.updateColumnSelection()">
+                        <span>商品名稱</span>
+                    </label>
+                    <label class="ui-check">
+                        <input type="checkbox" value="colorName" checked class="col-chk" onchange="window.updateColumnSelection()">
+                        <span>顏色名稱</span>
+                    </label>
+                    <label class="ui-check">
+                        <input type="checkbox" value="sizeName" checked class="col-chk" onchange="window.updateColumnSelection()">
+                        <span>尺寸名稱</span>
+                    </label>
+                    <label class="ui-check col-span-2 sm:col-span-1">
+                        <input type="checkbox" value="quantity" checked class="col-chk" onchange="window.updateColumnSelection()">
+                        <span>數量 (Count) ➔ 永遠在最右側</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Section 2: Multi-level Sorting Configuration -->
+            <div class="space-y-3 pt-3 border-t ui-line">
+                <div class="flex justify-between items-center text-sm font-medium">
+                    <span>2. 設定匯出與預覽多層次排序規則 (優先序)</span>
+                    <button onclick="window.addSortRule()" class="ui-btn ui-btn-secondary">
+                        <i class="fa-solid fa-plus"></i><span>新增排序條件</span>
+                    </button>
+                </div>
+
+                <div id="sortRulesContainer" class="space-y-2.5">
+                    <!-- Dynamic sort rule rows will be injected here -->
+                </div>
+            </div>
+
+            <!-- Modal Footer Actions -->
+            <div class="flex items-center justify-between pt-4 border-t ui-line">
+                <button onclick="window.applySortingAndExport()" class="ui-btn ui-btn-primary">
+                    <i class="fa-solid fa-file-arrow-down"></i>
+                    <span>套用排序並匯出 Excel (.xlsx)</span>
+                </button>
+                <button onclick="window.closeColumnModal()" class="ui-btn ui-btn-secondary">
+                    完成並預覽
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="ui-dialog fixed bottom-6 right-6 px-4 py-3 flex items-center gap-3 translate-y-20 opacity-0 transition-all duration-300 z-50 pointer-events-none">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-lg"></i>
+        <span id="toastMsg" class="text-sm font-medium">提示訊息</span>
+    </div>
+
+    
+<div id="custom-modal" class="ui-overlay fixed inset-0 z-50 flex items-center justify-center hidden">
+        <div class="ui-dialog p-6 max-w-sm w-full mx-4 text-center">
+            <div id="modal-icon" class="text-2xl mb-4">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 id="modal-title" class="font-medium text-lg leading-tight mb-2">提示訊息</h3>
+            <p id="modal-message" class="text-sm font-normal leading-5 ui-muted mb-6">內容描述</p>
+            <button onclick="closeModal()" class="ui-btn ui-btn-primary w-full">確定</button>
+        </div>
+    </div>
+
+    <script>
+
+        let masterData = [];
+        let lastBatchResults = [];
+        let pendingBarcodes = [];
+        let pendingSheets = null;
+        let sheetPacks = [];
+        let activeSheetIndex = 0;
+        
+        // Available columns map
+        const COLUMN_CONFIG = {
+            index: { label: '#', key: 'index' },
+            inputBarcode: { label: '輸入條碼', key: 'inputBarcode' },
+            status: { label: '匹配狀態', key: 'status' },
+            intlBarcode: { label: '國際條碼', key: '國際條碼' },
+            prodBarcode: { label: '商品條碼', key: '商品條碼' },
+            brandName: { label: '品牌名稱', key: '品牌名稱' },
+            prodCode: { label: '商品代號', key: '商品代號' },
+            prodName: { label: '商品名稱', key: '商品名稱' },
+            colorName: { label: '顏色名稱', key: '顏色名稱' },
+            sizeName: { label: '尺寸名稱', key: '尺寸名稱' },
+            quantity: { label: '數量 (Count)', key: 'quantity' } // 永遠在最後
+        };
+
+        const SORTABLE_FIELDS = [
+            { key: 'prodName', label: '商品名稱' },
+            { key: 'brandName', label: '品牌名稱' },
+            { key: 'colorName', label: '顏色名稱' },
+            { key: 'sizeName', label: '尺寸名稱' },
+            { key: 'quantity', label: '數量 (Count)' },
+            { key: 'prodCode', label: '商品代號' },
+            { key: 'inputBarcode', label: '輸入條碼' },
+            { key: 'intlBarcode', label: '國際條碼' },
+            { key: 'prodBarcode', label: '商品條碼' },
+            { key: 'status', label: '匹配狀態' }
+        ];
+
+        // 預設欄位順序（數量 quantity 確保在最後一個）
+        let activeColumns = ['prodCode', 'prodName', 'colorName', 'sizeName', 'quantity'];
+        let sortRules = [
+            { field: 'prodName', order: 'asc' },
+            { field: 'colorName', order: 'asc' },
+            { field: 'sizeName', order: 'asc' }
+        ];
+
+        const DEFAULT_MASTER = [
+            { "國際條碼": "4710011223344", "商品條碼": "SKU88901-BK-26", "品牌名稱": "NIKE", "商品代號": "DV1234-001", "商品名稱": "Air Force 1 '07 經典休閒鞋", "顏色名稱": "黑/白", "尺寸名稱": "26.0cm" },
+            { "國際條碼": "4710011223351", "商品條碼": "SKU88901-BK-27", "品牌名稱": "NIKE", "商品代號": "DV1234-001", "商品名稱": "Air Force 1 '07 經典休閒鞋", "顏色名稱": "黑/白", "尺寸名稱": "27.0cm" },
+            { "國際條碼": "4710022334455", "商品條碼": "SKU99202-WT-23", "品牌名稱": "ADIDAS", "商品代號": "HQ8708", "商品名稱": "Superstar 經典復古鞋", "顏色名稱": "全白金標", "尺寸名稱": "23.5cm" },
+            { "國際條碼": "123", "商品條碼": "SKU123", "品牌名稱": "TEST", "商品代號": "TEST-01", "商品名稱": "測試商品 (領頭零容錯範例)", "顏色名稱": "紅色", "尺寸名稱": "Free" }
+        ];
+
+        function updateThemeIcon() {
+            const icon = document.getElementById('theme-icon');
+            if (!icon) return;
+            const dark = document.documentElement.classList.contains('dark');
+            icon.className = dark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+        }
+
+        function toggleTheme() {
+            const dark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme', dark ? 'dark' : 'light');
+            updateThemeIcon();
+        }
+
+        function loadDefaultMaster() {
+            processMasterData(DEFAULT_MASTER);
+            showToast("已載入預設主商品資料庫範例", "success");
+        }
+
+        function cleanBarcode(val) {
+            if (val === undefined || val === null || val === '') return '';
+            let s = String(val).trim();
+            if (s.endsWith('.0')) {
+                s = s.slice(0, -2);
+            }
+            return s;
+        }
+
+        function getBarcodeVariants(bc) {
+            if (!bc) return [];
+            let clean = cleanBarcode(bc);
+            let variants = new Set([clean]);
+            variants.add('0' + clean);
+            if (clean.startsWith('0')) {
+                variants.add(clean.replace(/^0+/, ''));
+            }
+            return Array.from(variants).filter(v => v.length > 0);
+        }
+
+        function showChosenFile(id, text) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.remove('hidden');
+            el.innerText = text;
+            const host = el.closest('[data-hint]');
+            if (host) host.title = text + '。' + host.dataset.hint;
+        }
+
+        function hideChosenFile(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.add('hidden');
+            el.innerText = '';
+            const host = el.closest('[data-hint]');
+            if (host) host.title = host.dataset.hint;
+        }
+
+        function handleMasterUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const sheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[sheetName];
+                    const json = XLSX.utils.sheet_to_json(worksheet);
+
+                    if (json.length === 0) {
+                        showToast("上傳的 Excel 檔案沒有資料", "error");
+                        return;
+                    }
+
+                    processMasterData(json);
+                    showChosenFile('masterFileName', file.name);
+                    if (pendingSheets && pendingSheets.length) {
+                        runSheets(pendingSheets);
+                    } else if (pendingBarcodes && pendingBarcodes.length) {
+                        runAutoPack(pendingBarcodes);
+                    } else {
+                        showToast(`成功載入主商品資料庫：共 ${masterData.length} 筆商品`, "success");
+                    }
+                } catch (err) {
+                    console.error(err);
+                    showToast("解析主資料庫失敗，請確認格式", "error");
+                }
+            };
+            reader.readAsArrayBuffer(file);
+            event.target.value = '';
+        }
+
+        function processMasterData(rawJson) {
+            masterData = rawJson.map(row => {
+                const intl = findVal(row, ['國際條碼', 'barcode', 'international', 'intl']);
+                const prod = findVal(row, ['商品條碼', 'item_barcode', 'sku', 'product_barcode']);
+                const code = findVal(row, ['商品代號', '型號', 'code', 'model']);
+                return {
+                    國際條碼: intl,
+                    國際條碼_variants: getBarcodeVariants(intl),
+                    商品條碼: prod,
+                    商品條碼_variants: getBarcodeVariants(prod),
+                    品牌名稱: findVal(row, ['品牌名稱', '品牌', 'brand']),
+                    商品代號: code,
+                    商品代號_variants: getBarcodeVariants(code),
+                    商品名稱: findVal(row, ['商品名稱', '品名', 'name']),
+                    顏色名稱: findVal(row, ['顏色名稱', '顏色', 'color']),
+                    尺寸名稱: findVal(row, ['尺寸名稱', '尺寸', 'size'])
+                };
+            }).filter(item => item.國際條碼 || item.商品條碼 || item.商品代號 || item.商品名稱);
+
+            document.getElementById('dbStatusLabel').innerText = `主資料庫已載入 (${masterData.length.toLocaleString()} 筆)`;
+        }
+
+        function findVal(row, aliases) {
+            const keys = Object.keys(row);
+            for (let alias of aliases) {
+                const found = keys.find(k => k.trim().toLowerCase().includes(alias.toLowerCase()));
+                if (found !== undefined && row[found] !== undefined) {
+                    return String(row[found]).trim();
+                }
+            }
+            return '';
+        }
+
+        function handleBatchUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const sheets = readBarcodeSheets(workbook);
+                    const total = sheets.reduce((sum, sheet) => sum + sheet.barcodes.length, 0);
+                    if (!total) {
+                        showToast('Excel 裡沒有可讀的條碼', 'error');
+                        return;
+                    }
+
+                    pendingSheets = sheets;
+                    pendingBarcodes = sheets.flatMap(sheet => sheet.barcodes);
+                    showChosenFile('file-name-display', `${file.name}（${sheets.length} 個工作表）`);
+
+                    if (!masterData.length) {
+                        showToast('請先載入 all-item-list.xlsx', 'error');
+                        return;
+                    }
+
+                    runSheets(sheets);
+                } catch (err) {
+                    console.error(err);
+                    showToast("讀取檔案發生錯誤，請檢查 Excel 格式", "error");
+                }
+            };
+            reader.readAsArrayBuffer(file);
+            event.target.value = '';
+        }
+
+        function packingSurfaceVisible() {
+            const step2 = document.getElementById('pageStep2');
+            return !step2 || !step2.classList.contains('hidden');
+        }
+
+        function excelSafeSheetName(name, used) {
+            let base = String(name || 'Sheet').replace(/[\\/?*[\]:]/g, ' ').replace(/\s+/g, ' ').trim() || 'Sheet';
+            if (base.length > 31) base = base.slice(0, 31);
+            let candidate = base;
+            let n = 2;
+            while (used.has(candidate)) {
+                const suffix = ' ' + n;
+                candidate = base.slice(0, 31 - suffix.length) + suffix;
+                n += 1;
+            }
+            used.add(candidate);
+            return candidate;
+        }
+
+        function readBarcodeSheets(workbook) {
+            return workbook.SheetNames.map(name => {
+                const rows = XLSX.utils.sheet_to_json(workbook.Sheets[name], { header: 1, defval: '' });
+                const barcodes = [];
+                rows.forEach(row => {
+                    const cells = Array.isArray(row) ? row : [row];
+                    cells.forEach(cell => {
+                        if (cell !== undefined && cell !== null && String(cell).trim() !== '') {
+                            const bc = cleanBarcode(cell);
+                            if (bc.length > 0) barcodes.push(bc);
+                        }
+                    });
+                });
+                return { name, barcodes };
+            });
+        }
+
+        function matchBarcodes(rawInputBarcodes) {
+            const barcodeCounts = {};
+            rawInputBarcodes.forEach(bc => {
+                barcodeCounts[bc] = (barcodeCounts[bc] || 0) + 1;
+            });
+
+            const aggregatedMap = {};
+            let matchedCount = 0;
+            let unmatchedCount = 0;
+
+            Object.keys(barcodeCounts).forEach(bc => {
+                const count = barcodeCounts[bc];
+                const inputVariants = getBarcodeVariants(bc);
+                const hitBarcode = item => {
+                    const intl = item.國際條碼_variants || [];
+                    const prod = item.商品條碼_variants || [];
+                    return intl.some(v => inputVariants.includes(v)) || prod.some(v => inputVariants.includes(v));
+                };
+                let matches = masterData.filter(hitBarcode);
+                if (!matches.length) {
+                    matches = masterData.filter(item => {
+                        if (item.國際條碼 || item.商品條碼) return false;
+                        const codes = item.商品代號_variants || [];
+                        return codes.some(v => inputVariants.includes(v));
+                    });
+                }
+
+                if (matches.length > 0) {
+                    matches.forEach(m => {
+                        const groupKey = `matched_${m.商品條碼 || ''}_${m.國際條碼 || ''}_${m.商品代號 || ''}_${m.商品名稱}_${m.顏色名稱}_${m.尺寸名稱}`;
+                        if (!aggregatedMap[groupKey]) {
+                            aggregatedMap[groupKey] = {
+                                inputBarcode: bc,
+                                matched: true,
+                                quantity: 0,
+                                ...m
+                            };
+                        }
+                        aggregatedMap[groupKey].quantity += count;
+                        matchedCount += count;
+                    });
+                } else {
+                    aggregatedMap[`unmatched_${bc}`] = {
+                        inputBarcode: bc,
+                        matched: false,
+                        quantity: count,
+                        國際條碼: '未找到',
+                        商品條碼: '未找到',
+                        品牌名稱: '-',
+                        商品代號: bc,
+                        商品名稱: '查無此條碼對應商品',
+                        顏色名稱: '-',
+                        尺寸名稱: '-'
+                    };
+                    unmatchedCount += count;
+                }
+            });
+
+            return { results: Object.values(aggregatedMap), matchedCount, unmatchedCount };
+        }
+
+        function batchRowsToPacking(sorted, show) {
+            return sorted.map(row => {
+                const name = String(row.商品名稱 || '').trim();
+                const code = String(row.商品代號 || '').trim();
+                const colour = String(row.顏色名稱 || '').trim();
+                const size = String(row.尺寸名稱 || '').trim();
+                const groupCode = row.matched ? code : String(row.inputBarcode || code || '').trim();
+                return {
+                    item: show('prodName') ? name : '',
+                    code: show('prodCode') ? code : '',
+                    colour: show('colorName') ? colour : '',
+                    size: show('sizeName') ? size : '',
+                    qty: Number(row.quantity) || 1,
+                    showQty: show('quantity'),
+                    groupItem: name,
+                    groupCode: groupCode,
+                    groupColour: colour,
+                    groupAlone: !row.matched
+                };
+            }).filter(row => row.groupItem !== '' || row.groupCode !== '');
+        }
+
+        function renderSheetTabs() {
+            ['sheet-tabs', 'sheet-tabs-preview'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                if (!sheetPacks.length) {
+                    el.innerHTML = '';
+                    el.classList.add('hidden');
+                    return;
+                }
+                el.classList.remove('hidden');
+                el.innerHTML = sheetPacks.map((pack, index) => {
+                    const active = index === activeSheetIndex ? ' ui-tab-active' : '';
+                    const count = pack.barcodes.length;
+                    return `<button type="button" class="ui-tab${active}" onclick="switchSheetPack(${index})">${escapeHtml(pack.name)} <span class="ui-badge ui-mono">${count}</span></button>`;
+                }).join('');
+            });
+        }
+
+        function refreshSheetStats() {
+            if (!sheetPacks.length) return;
+            const pack = sheetPacks[activeSheetIndex] || sheetPacks[0];
+            const totalBarcodes = sheetPacks.reduce((sum, item) => sum + item.barcodes.length, 0);
+            const statTotal = document.getElementById('statTotal');
+            if (statTotal) {
+                statTotal.innerText = pack.barcodes.length.toLocaleString();
+                document.getElementById('statMatched').innerText = pack.matchedCount.toLocaleString();
+                document.getElementById('statUnmatched').innerText = pack.unmatchedCount.toLocaleString();
+                document.getElementById('statRows').innerText = pack.results.length.toLocaleString();
+                const batchBadge = document.getElementById('batchTabBadge');
+                if (batchBadge) batchBadge.innerText = totalBarcodes;
+            }
+            const badge = document.getElementById('stats-badge');
+            if (badge) {
+                badge.innerHTML = `<i class="fa-solid fa-circle-check mr-1.5"></i>${escapeHtml(pack.name)}（${activeSheetIndex + 1}/${sheetPacks.length}）已匹配 ${pack.matchedCount.toLocaleString()}，未找到 ${pack.unmatchedCount.toLocaleString()}`;
+            }
+        }
+
+        window.switchSheetPack = function(index) {
+            if (!sheetPacks[index]) return;
+            activeSheetIndex = index;
+            const pack = sheetPacks[index];
+            const brandInput = document.getElementById('brand-input');
+            const infoInput = document.getElementById('info-input');
+            if (brandInput) brandInput.value = pack.brand;
+            if (infoInput) infoInput.value = pack.info;
+            refreshSheetStats();
+            window.updateColumnSelection();
+        };
+
+        function runSheets(sheets) {
+            sheetPacks = sheets.map(sheet => {
+                const matched = matchBarcodes(sheet.barcodes);
+                return {
+                    name: sheet.name,
+                    brand: '',
+                    info: sheet.name,
+                    barcodes: sheet.barcodes,
+                    results: matched.results,
+                    matchedCount: matched.matchedCount,
+                    unmatchedCount: matched.unmatchedCount,
+                    rows: []
+                };
+            });
+            activeSheetIndex = 0;
+            lastBatchResults = sheetPacks.flatMap(pack => pack.results.map(row => ({ ...row, sheetName: pack.name })));
+            packingFromBatch = true;
+            const brandInput = document.getElementById('brand-input');
+            const infoInput = document.getElementById('info-input');
+            if (brandInput) brandInput.value = '';
+            if (infoInput) infoInput.value = sheetPacks[0] ? sheetPacks[0].info : '';
+            refreshSheetStats();
+            window.updateColumnSelection();
+            const totalRows = sheetPacks.reduce((sum, pack) => sum + pack.results.length, 0);
+            showToast(`已讀取 ${sheetPacks.length} 個工作表，盤點 ${totalRows} 列`, 'success');
+        }
+
+        function syncPackingFromBatch() {
+            if (!packingFromBatch || !lastBatchResults.length) return;
+            const show = (key) => activeColumns.includes(key);
+            if (sheetPacks.length) {
+                sheetPacks.forEach(pack => {
+                    pack.rows = batchRowsToPacking(sortResults(pack.results), show);
+                });
+                const pack = sheetPacks[activeSheetIndex] || sheetPacks[0];
+                globalData = pack ? pack.rows : [];
+                isBlankMode = sheetPacks.every(item => !item.rows.length);
+                if (packingSurfaceVisible()) renderTable();
+                return;
+            }
+
+            const sorted = sortResults(lastBatchResults);
+            globalData = batchRowsToPacking(sorted, show);
+            isBlankMode = globalData.length === 0;
+
+            const brandInput = document.getElementById('brand-input');
+            if (brandInput) {
+                if (!show('brandName')) {
+                    if (brandInput.value === lastAutoBrand) brandInput.value = '';
+                    lastAutoBrand = '';
+                } else {
+                    const brands = [...new Set(sorted.filter(row => row.matched).map(row => String(row.品牌名稱 || '').trim()).filter(value => value && value !== '-'))];
+                    if (brands.length === 1 && (brandInput.value === '' || brandInput.value === lastAutoBrand)) {
+                        brandInput.value = brands[0];
+                        lastAutoBrand = brands[0];
+                    }
+                }
+            }
+            if (packingSurfaceVisible()) renderTable();
+        }
+
+        function runAutoPack(rawInputBarcodes) {
+            runSheets([{ name: '待查條碼', barcodes: rawInputBarcodes }]);
+        }
+
+        // Sorting rule UI management functions
+        window.renderSortRulesUI = function() {
+            const container = document.getElementById('sortRulesContainer');
+            if (!container) return;
+
+            if (sortRules.length === 0) {
+                container.innerHTML = `<div class="text-sm font-medium ui-muted p-2 text-center">尚未設定排序條件（預覽與匯出將維持預設順序）</div>`;
+                return;
+            }
+
+            let html = '';
+            sortRules.forEach((rule, idx) => {
+                let optionsHtml = '';
+                SORTABLE_FIELDS.forEach(f => {
+                    optionsHtml += `<option value="${f.key}" ${rule.field === f.key ? 'selected' : ''}>${f.label}</option>`;
+                });
+
+                html += `
+                    <div class="ui-card flex items-center gap-2 p-2">
+                        <span class="text-xs font-medium whitespace-nowrap">優先序 ${idx + 1}</span>
+                        <select onchange="window.updateSortRuleField(${idx}, this.value)" class="ui-select flex-grow">
+                            ${optionsHtml}
+                        </select>
+                        <select onchange="window.updateSortRuleOrder(${idx}, this.value)" class="ui-select">
+                            <option value="asc" ${rule.order === 'asc' ? 'selected' : ''}>升序 (A-Z / 1-9)</option>
+                            <option value="desc" ${rule.order === 'desc' ? 'selected' : ''}>降序 (Z-A / 9-1)</option>
+                        </select>
+                        <button onclick="window.removeSortRule(${idx})" class="ui-btn ui-btn-secondary ui-btn-icon ui-miss" title="刪除此條件">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        };
+
+        window.addSortRule = function() {
+            sortRules.push({ field: 'prodName', order: 'asc' });
+            window.renderSortRulesUI();
+            window.updateColumnSelection();
+        };
+
+        window.removeSortRule = function(index) {
+            sortRules.splice(index, 1);
+            window.renderSortRulesUI();
+            window.updateColumnSelection();
+        };
+
+        window.updateSortRuleField = function(index, value) {
+            if (sortRules[index]) {
+                sortRules[index].field = value;
+                window.updateColumnSelection();
+            }
+        };
+
+        window.updateSortRuleOrder = function(index, value) {
+            if (sortRules[index]) {
+                sortRules[index].order = value;
+                window.updateColumnSelection();
+            }
+        };
+
+        // Robust raw value extractor for precise multi-level sorting
+        function getRawValue(item, key) {
+            if (key === 'index') return 0;
+            if (key === 'status') return item.matched ? 1 : 0;
+            if (key === 'quantity') return Number(item.quantity || 0);
+            if (COLUMN_CONFIG[key]) {
+                const mapKey = COLUMN_CONFIG[key].key;
+                const val = item[mapKey];
+                return val !== undefined && val !== null ? String(val).trim() : '';
+            }
+            const val = item[key];
+            return val !== undefined && val !== null ? String(val).trim() : '';
+        }
+
+        // Multi-level sorting function utilizing zh-TW localeCompare with numeric:true
+        function sortResults(results) {
+            if (!sortRules || sortRules.length === 0) return results;
+
+            return [...results].sort((a, b) => {
+                for (let rule of sortRules) {
+                    const valA = getRawValue(a, rule.field);
+                    const valB = getRawValue(b, rule.field);
+
+                    let comparison = 0;
+                    if (typeof valA === 'number' && typeof valB === 'number') {
+                        comparison = valA - valB;
+                    } else {
+                        // Use zh-TW locale with numeric sorting so numbers and text (like Cairn 3D vs Cairn 3D Geo) align properly
+                        comparison = String(valA).localeCompare(String(valB), 'zh-TW', { numeric: true, sensitivity: 'accent' });
+                    }
+
+                    if (comparison !== 0) {
+                        return rule.order === 'desc' ? -comparison : comparison;
+                    }
+                }
+                return 0;
+            });
+        }
+
+        // Attach all modal and render functions strictly to window object
+        window.updateColumnSelection = function() {
+            const checkboxes = document.querySelectorAll('.col-chk');
+            
+            let selectedSet = new Set();
+            checkboxes.forEach(cb => {
+                if (cb.checked) selectedSet.add(cb.value);
+            });
+
+            activeColumns = [];
+            const allPossibleCols = ['index', 'inputBarcode', 'status', 'intlBarcode', 'prodBarcode', 'brandName', 'prodCode', 'prodName', 'colorName', 'sizeName', 'quantity'];
+            
+            allPossibleCols.forEach(col => {
+                if (col !== 'quantity' && selectedSet.has(col)) {
+                    activeColumns.push(col);
+                }
+            });
+            if (selectedSet.has('quantity')) {
+                activeColumns.push('quantity');
+            }
+
+            const thead = document.getElementById('batchTableHead');
+            let headerHtml = '<tr>';
+            activeColumns.forEach((colKey) => {
+                headerHtml += `<th>${COLUMN_CONFIG[colKey].label}</th>`;
+            });
+            headerHtml += '</tr>';
+            thead.innerHTML = headerHtml;
+
+            const tbody = document.getElementById('batchTableBody');
+            const batchSource = sheetPacks.length
+                ? (sheetPacks[activeSheetIndex] ? sheetPacks[activeSheetIndex].results : [])
+                : lastBatchResults;
+            if (!sheetPacks.length && lastBatchResults.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="${activeColumns.length || 1}" class="p-12 text-center ui-muted">
+                    <span class="ui-icon mx-auto mb-3"><i class="fa-solid fa-cloud-arrow-up"></i></span>
+                    <p class="font-medium mb-1" style="color: var(--foreground);">尚未上傳待查條碼清單</p>
+                    <p class="text-sm font-medium">選擇主檔與條碼檔後，會自動比對並排出盤點表。</p>
+                </td></tr>`;
+                return;
+            }
+            if (!batchSource.length) {
+                tbody.innerHTML = `<tr><td colspan="${activeColumns.length || 1}" class="p-12 text-center ui-muted">此工作表沒有可顯示的條碼</td></tr>`;
+                syncPackingFromBatch();
+                return;
+            }
+
+            // Apply multi-level sorting to preview table as well
+            const sortedResults = sortResults(batchSource);
+
+            let html = '';
+            sortedResults.forEach((item, idx) => {
+                const statusBadge = item.matched 
+                    ? `<span class="ui-badge"><i class="fa-solid fa-check mr-1"></i> 已匹配</span>`
+                    : `<span class="ui-badge ui-miss"><i class="fa-solid fa-xmark mr-1"></i> 未找到</span>`;
+
+                const qtyBadge = `<span class="ui-badge ui-mono">${item.quantity}</span>`;
+
+                html += `<tr class="${item.matched ? 'ui-row' : 'ui-row ui-row-miss'}">`;
+                activeColumns.forEach((colKey) => {
+                    let val = '';
+                    let cls = '';
+
+                    if (colKey === 'index') { val = idx + 1; cls += ' ui-mono ui-muted'; }
+                    else if (colKey === 'inputBarcode') { val = item.inputBarcode; cls += ' ui-mono font-medium'; }
+                    else if (colKey === 'quantity') { val = qtyBadge; cls += ' text-center'; }
+                    else if (colKey === 'status') { val = statusBadge; }
+                    else if (colKey === 'intlBarcode') { val = item.國際條碼; cls += ' ui-mono'; }
+                    else if (colKey === 'prodBarcode') { val = item.商品條碼; cls += ' ui-mono'; }
+                    else if (colKey === 'brandName') { val = item.品牌名稱; }
+                    else if (colKey === 'prodCode') { val = item.商品代號; cls += ' ui-mono'; }
+                    else if (colKey === 'prodName') { val = item.商品名稱; cls += item.matched ? ' font-medium' : ' font-medium ui-miss'; }
+                    else if (colKey === 'colorName') { val = item.顏色名稱; cls += ' ui-muted'; }
+                    else if (colKey === 'sizeName') { val = item.尺寸名稱; cls += ' ui-muted'; }
+
+                    html += `<td class="${cls}">${val}</td>`;
+                });
+                html += `</tr>`;
+            });
+            tbody.innerHTML = html;
+            syncPackingFromBatch();
+        };
+
+        window.toggleAllColumns = function(checked) {
+            const checkboxes = document.querySelectorAll('.col-chk');
+            checkboxes.forEach(cb => {
+                cb.checked = checked;
+            });
+            window.updateColumnSelection();
+        };
+
+        window.openExportModal = function() {
+            if (lastBatchResults.length === 0) {
+                showToast("目前尚無批次對照結果可供選擇匯出", "error");
+                return;
+            }
+            document.getElementById('columnModal').classList.remove('hidden');
+        };
+
+        window.closeColumnModal = function() {
+            document.getElementById('columnModal').classList.add('hidden');
+            window.updateColumnSelection(); // Refresh preview table with sorting
+        };
+
+        window.applySortingAndExport = function() {
+            if (lastBatchResults.length === 0) {
+                showToast("目前沒有可匯出的批次比對結果", "error");
+                return;
+            }
+
+            if (activeColumns.length === 0) {
+                showToast("請至少選擇一個匯出欄位", "error");
+                return;
+            }
+
+            const groups = sheetPacks.length
+                ? sheetPacks.map(pack => ({ name: pack.name, rows: sortResults(pack.results) }))
+                : [{ name: '條碼匹配與排序結果', rows: sortResults(lastBatchResults) }];
+
+            function batchExportValue(row, key, idx) {
+                if (key === 'index') return idx + 1;
+                if (key === 'inputBarcode') return row.inputBarcode;
+                if (key === 'quantity') return row.quantity;
+                if (key === 'status') return row.matched ? '已匹配' : '未找到';
+                if (key === 'intlBarcode') return row.國際條碼;
+                if (key === 'prodBarcode') return row.商品條碼;
+                if (key === 'brandName') return row.品牌名稱;
+                if (key === 'prodCode') return row.商品代號;
+                if (key === 'prodName') return row.商品名稱;
+                if (key === 'colorName') return row.顏色名稱;
+                if (key === 'sizeName') return row.尺寸名稱;
+                return '';
+            }
+
+            try {
+                const workbook = XLSX.utils.book_new();
+                const usedNames = new Set();
+                groups.forEach(group => {
+                    const excelData = [];
+                    const headerRow = {};
+                    activeColumns.forEach(k => {
+                        headerRow[COLUMN_CONFIG[k].label] = COLUMN_CONFIG[k].label;
+                    });
+                    excelData.push(headerRow);
+                    group.rows.forEach((row, idx) => {
+                        const rowObj = {};
+                        activeColumns.forEach(k => {
+                            const val = batchExportValue(row, k, idx);
+                            rowObj[COLUMN_CONFIG[k].label] = val !== undefined && val !== null ? val : '';
+                        });
+                        excelData.push(rowObj);
+                    });
+                    const worksheet = XLSX.utils.json_to_sheet(excelData, { skipHeader: true });
+                    worksheet['!cols'] = activeColumns.map(k => {
+                        const label = COLUMN_CONFIG[k].label;
+                        let maxLen = label.length;
+                        group.rows.forEach((row, idx) => {
+                            const cellVal = String(batchExportValue(row, k, idx) ?? '');
+                            if (cellVal.length > maxLen) maxLen = cellVal.length;
+                        });
+                        return { wch: Math.max(maxLen + 4, 12) };
+                    });
+                    XLSX.utils.book_append_sheet(workbook, worksheet, excelSafeSheetName(group.name, usedNames));
+                });
+
+                const fileName = `barcode_sorted_export_${new Date().toISOString().slice(0, 10)}.xlsx`;
+                XLSX.writeFile(workbook, fileName);
+
+                window.closeColumnModal();
+                showToast("已成功依多層次排序規則與設定匯出 .xlsx 檔案", "success");
+            } catch (err) {
+                console.error(err);
+                showToast("匯出 Excel 檔案失敗，請稍後再試", "error");
+            }
+        };
+
+        // 單筆即時搜尋
+        function handleSingleSearch() {
+            const q = document.getElementById('singleInput').value.trim().toLowerCase();
+            const tbody = document.getElementById('singleTableBody');
+            const countBadge = document.getElementById('singleCount');
+
+            if (!q) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-12 text-center ui-muted">請輸入條碼或關鍵字開始即時檢索</td></tr>`;
+                countBadge.innerText = '共 0 筆';
+                return;
+            }
+
+            const qVariants = getBarcodeVariants(q);
+
+            const results = masterData.filter(item => {
+                const matchBarcode = item.國際條碼_variants.some(v => qVariants.includes(v)) ||
+                                     item.商品條碼_variants.some(v => qVariants.includes(v)) ||
+                                     item.國際條碼.toLowerCase().includes(q) ||
+                                     item.商品條碼.toLowerCase().includes(q);
+                const matchText = item.商品名稱.toLowerCase().includes(q) ||
+                                  item.品牌名稱.toLowerCase().includes(q) ||
+                                  item.商品代號.toLowerCase().includes(q);
+                return matchBarcode || matchText;
+            });
+
+            countBadge.innerText = `共 ${results.length} 筆`;
+
+            if (results.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-12 text-center ui-muted">查無符合的商品資料</td></tr>`;
+                return;
+            }
+
+            let html = '';
+            results.slice(0, 100).forEach(item => {
+                html += `
+                    <tr class="ui-row">
+                        <td class="ui-mono">${escapeHtml(item.國際條碼 || '-')}</td>
+                        <td class="ui-mono">${escapeHtml(item.商品條碼 || '-')}</td>
+                        <td>${escapeHtml(item.品牌名稱)}</td>
+                        <td class="ui-mono">${escapeHtml(item.商品代號)}</td>
+                        <td class="font-medium">${escapeHtml(item.商品名稱)}</td>
+                        <td class="ui-muted">${escapeHtml(item.顏色名稱)}</td>
+                        <td class="ui-muted">${escapeHtml(item.尺寸名稱)}</td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+        }
+
+        // 分頁切換
+        function switchTab(tab) {
+            const tabBatch = document.getElementById('tabBatch');
+            const tabSingle = document.getElementById('tabSingle');
+            const secBatch = document.getElementById('sectionBatch');
+            const secSingle = document.getElementById('sectionSingle');
+
+            if (tab === 'batch') {
+                tabBatch.className = "ui-tab ui-tab-active";
+                tabSingle.className = "ui-tab";
+                secBatch.classList.remove('hidden');
+                secSingle.classList.add('hidden');
+            } else {
+                tabSingle.className = "ui-tab ui-tab-active";
+                tabBatch.className = "ui-tab";
+                secSingle.classList.remove('hidden');
+                secBatch.classList.add('hidden');
+                document.getElementById('singleInput').focus();
+            }
+        }
+
+        // Toast 提示
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const msg = document.getElementById('toastMsg');
+            const icon = document.getElementById('toastIcon');
+
+            msg.innerText = message;
+            icon.className = type === 'success' ? "fa-solid fa-circle-check text-lg" : "fa-solid fa-triangle-exclamation text-lg ui-miss";
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3500);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    
+
+        let globalData = [];
+        let isBlankMode = true;
+        let packingFromBatch = false;
+        let lastAutoBrand = '';
+        let customRowHeight = 64; // 每組雙行組總高 (SIZE行 + QTY行)
+        let previewFontSize = 10;
+        let previewBrandFontSize = 12;
+        let previewItemFontSize = 12;
+        let itemGapEnabled = true;
+        let multiCodeEnabled = true;
+
+        function toggleItemGap(on) {
+            itemGapEnabled = !!on;
+            renderTable();
+        }
+
+        function toggleMultiCode(on) {
+            multiCodeEnabled = !!on;
+            renderTable();
+        }
+
+        // 頁面載入時預設載入純空白表填滿 A4
+
+        const pageSectionNames = {
+            sectionMatch: '比對結果'
+        };
+
+        function applySectionCollapsed(id, collapsed) {
+            const section = document.getElementById(id);
+            if (!section) return;
+            section.classList.toggle('is-collapsed', collapsed);
+            const body = section.querySelector(':scope > .section-body');
+            if (body) body.classList.toggle('is-collapsed', collapsed);
+            const button = section.querySelector('.section-toggle');
+            if (!button) return;
+            button.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+            const icon = button.querySelector('i');
+            if (icon) {
+                icon.classList.toggle('fa-chevron-down', collapsed);
+                icon.classList.toggle('fa-chevron-up', !collapsed);
+            }
+            button.setAttribute('aria-label', (collapsed ? '展開' : '摺疊') + (pageSectionNames[id] || ''));
+        }
+
+        function togglePageSection(id) {
+            const section = document.getElementById(id);
+            if (!section) return;
+            applySectionCollapsed(id, !section.classList.contains('is-collapsed'));
+            const state = {};
+            Object.keys(pageSectionNames).forEach(key => {
+                const item = document.getElementById(key);
+                if (item) state[key] = item.classList.contains('is-collapsed');
+            });
+            try { localStorage.setItem('page-sections', JSON.stringify(state)); } catch (e) {}
+        }
+
+        function restoreSectionState() {
+            try {
+                const state = JSON.parse(localStorage.getItem('page-sections') || '{}');
+                Object.keys(pageSectionNames).forEach(id => {
+                    if (state[id]) applySectionCollapsed(id, true);
+                });
+            } catch (e) {}
+        }
+
+        function syncAdjustFooterSpace() {
+            const bar = document.getElementById('adjust-footer');
+            if (!bar) return;
+            document.body.style.paddingBottom = bar.offsetHeight + 'px';
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            updateThemeIcon();
+            restoreSectionState();
+            syncAdjustFooterSpace();
+            window.addEventListener('resize', syncAdjustFooterSpace);
+            document.getElementById('preview-area').addEventListener('input', (event) => {
+                const target = event.target;
+                if (!(target instanceof Element)) return;
+                const isBrand = target.classList.contains('brand-value');
+                const isInfo = target.classList.contains('info-value');
+                if (!isBrand && !isInfo) return;
+                const text = target.innerText.replace(/\n/g, ' ').trim();
+                const packEl = target.closest('.sheet-pack');
+                if (packEl && sheetPacks.length) {
+                    const index = Number(packEl.dataset.sheetIndex);
+                    const pack = sheetPacks[index];
+                    if (!pack) return;
+                    if (isBrand) pack.brand = text;
+                    else pack.info = text;
+                    packEl.querySelectorAll(isBrand ? '.brand-value' : '.info-value').forEach(el => {
+                        if (el !== target) el.textContent = text;
+                    });
+                    if (index === activeSheetIndex) {
+                        document.getElementById(isBrand ? 'brand-input' : 'info-input').value = text;
+                    }
+                    return;
+                }
+                document.getElementById(isBrand ? 'brand-input' : 'info-input').value = text;
+            });
+            loadEmptyBlankSheet();
+            renderSortRulesUI();
+            window.updateColumnSelection();
+        });
+
+        function changeRowHeight(val) {
+            customRowHeight = parseInt(val);
+            document.getElementById('row-height-val').innerText = customRowHeight + 'px';
+            renderTable();
+        }
+
+        function clampPreviewFont(val) {
+            return Math.min(16, Math.max(10, parseInt(val, 10) || 10));
+        }
+
+        function changePreviewFontSize(val) {
+            previewFontSize = clampPreviewFont(val);
+            document.getElementById('font-size-val').innerText = previewFontSize + 'px';
+            document.getElementById('preview-area').style.setProperty('--preview-font-size', previewFontSize + 'px');
+            renderTable();
+        }
+
+        function changeBrandFontSize(val) {
+            previewBrandFontSize = clampPreviewFont(val);
+            document.getElementById('font-size-brand-val').innerText = previewBrandFontSize + 'px';
+            document.getElementById('preview-area').style.setProperty('--preview-brand-font-size', previewBrandFontSize + 'px');
+            renderTable();
+        }
+
+        function changeItemFontSize(val) {
+            previewItemFontSize = clampPreviewFont(val);
+            document.getElementById('font-size-item-val').innerText = previewItemFontSize + 'px';
+            document.getElementById('preview-area').style.setProperty('--preview-item-font-size', previewItemFontSize + 'px');
+            renderTable();
+        }
+
+        function loadEmptyBlankSheet() {
+            packingFromBatch = false;
+            isBlankMode = true;
+            globalData = [];
+            sheetPacks = [];
+            activeSheetIndex = 0;
+            pendingSheets = null;
+            hideChosenFile('file-name-display');
+            document.getElementById('stats-badge').innerHTML = `請載入 all-item-list.xlsx 與待查條碼`;
+            renderTable();
+        }
+
+        function resetAllData() {
+            const excelInput = document.getElementById('excel-file-input');
+            if (excelInput) excelInput.value = '';
+            document.getElementById('brand-input').value = '';
+            document.getElementById('info-input').value = '';
+            loadEmptyBlankSheet();
+        }
+
+        const FIELD_ALIASES = {
+            item: ['商品名稱'],
+            code: ['商品代號'],
+            colour: ['顏色名稱'],
+            size: ['尺寸名稱'],
+            qty: ['數量 (count)']
+        };
+        const FIELD_POSITIONS = { item: 0, code: 1, colour: 2, size: 3, qty: 4 };
+
+        function headerCandidates(headers, aliases) {
+            const found = [];
+            headers.forEach((header, idx) => {
+                const rank = aliases.indexOf(String(header ?? '').trim().toLowerCase());
+                if (rank !== -1) found.push({ idx, rank });
+            });
+            return found;
+        }
+
+        function pickColumnValue(row, candidates) {
+            if (!candidates.length) return { matched: false, value: '' };
+            const nonEmpty = candidates.filter(col => String(row[col.idx] ?? '').trim() !== '');
+            const pool = (nonEmpty.length ? nonEmpty : candidates).slice().sort((a, b) => a.rank - b.rank || a.idx - b.idx);
+            return { matched: true, value: row[pool[0].idx] };
+        }
+
+        function parseWorksheetRows(worksheet) {
+            const matrix = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '', blankrows: false });
+            if (matrix.length < 2) return [];
+
+            const headers = matrix[0] || [];
+            const columns = {};
+            Object.keys(FIELD_ALIASES).forEach(field => {
+                columns[field] = headerCandidates(headers, FIELD_ALIASES[field]);
+            });
+            const hasKnownHeader = Object.values(columns).some(list => list.length > 0);
+
+            return matrix.slice(1).map(row => {
+                const picked = {};
+                Object.keys(FIELD_ALIASES).forEach(field => {
+                    const choice = pickColumnValue(row, columns[field]);
+                    if (choice.matched) {
+                        picked[field] = choice.value;
+                    } else if (!hasKnownHeader && row.length > FIELD_POSITIONS[field]) {
+                        picked[field] = row[FIELD_POSITIONS[field]];
+                    } else {
+                        picked[field] = '';
+                    }
+                });
+
+                let parsedQty = Number(picked.qty);
+                if (isNaN(parsedQty)) parsedQty = 1;
+
+                return {
+                    item: String(picked.item || '').trim(),
+                    code: String(picked.code || '').trim(),
+                    colour: String(picked.colour || '').trim(),
+                    size: String(picked.size || '').trim(),
+                    qty: parsedQty
+                };
+            }).filter(row => row.item !== '');
+        }
+
+        function handleFileSelect(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[firstSheetName];
+                    const rows = parseWorksheetRows(worksheet);
+
+                    if (rows.length === 0) {
+                        showModal('提示', 'Excel 檔案內容為空！');
+                        return;
+                    }
+
+                    globalData = rows;
+                    packingFromBatch = false;
+                    sheetPacks = [];
+                    activeSheetIndex = 0;
+                    isBlankMode = false;
+                    showChosenFile('file-name-display', `已載入：${file.name} (${globalData.length} 筆)`);
+                    document.getElementById('stats-badge').innerHTML = `<i class="fa-solid fa-circle-check mr-1.5"></i>已載入 ${globalData.length} 筆資料 (智慧排版)`;
+
+                    renderTable();
+                } catch (err) {
+                    console.error(err);
+                    showModal('錯誤', '解析 Excel 檔案失敗，請確認格式正確。');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function updateBrandDisplay() {
+            const pack = sheetPacks[activeSheetIndex];
+            if (pack) {
+                pack.brand = document.getElementById('brand-input').value.trim();
+                pack.info = document.getElementById('info-input').value.trim();
+            }
+            renderTable();
+        }
+
+        function downloadSampleExcel() {
+            const sampleData = [
+                { Item: 'Carin', Code: 'CR-001', Colour: 'Black', Size: '10/11', Qty: 4 },
+                { Item: 'Carin', Code: 'CR-001', Colour: 'Black', Size: '8/9', Qty: 11 },
+                { Item: 'Carin', Code: 'CR-001', Colour: 'Black', Size: '9/10', Qty: 2 },
+                { Item: 'Carin', Code: 'CR-001', Colour: 'Charcoal', Size: '7/8', Qty: 1 },
+                { Item: 'Carin', Code: 'CR-001', Colour: 'Charcoal', Size: '8/9', Qty: 2 },
+                { Item: 'Carin', Code: 'CR-001', Colour: 'Charcoal', Size: '9/10', Qty: 1 },
+                { Item: 'Carin', Code: 'CR-001', Colour: 'Charcoal', Size: '11/12', Qty: 1 }
+            ];
+            const ws = XLSX.utils.json_to_sheet(sampleData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Sample");
+            XLSX.writeFile(wb, "Sample_Inventory.xlsx");
+        }
+
+        function processDataToRows(data, preserveOrder) {
+            const source = preserveOrder ? data : [...data].sort((a, b) => {
+                const itemA = a.groupItem !== undefined ? a.groupItem : a.item;
+                const itemB = b.groupItem !== undefined ? b.groupItem : b.item;
+                if (itemA !== itemB) return String(itemA).localeCompare(String(itemB));
+                const colourA = a.groupColour !== undefined ? a.groupColour : a.colour;
+                const colourB = b.groupColour !== undefined ? b.groupColour : b.colour;
+                if (colourA !== colourB) return String(colourA).localeCompare(String(colourB));
+                const sizeCompare = String(a.size).localeCompare(String(b.size));
+                if (sizeCompare !== 0) return sizeCompare;
+                const codeA = a.groupCode !== undefined ? a.groupCode : a.code;
+                const codeB = b.groupCode !== undefined ? b.groupCode : b.code;
+                return String(codeA).localeCompare(String(codeB));
+            });
+
+            const buckets = new Map();
+            source.forEach(row => {
+                const groupItem = row.groupItem !== undefined ? row.groupItem : row.item;
+                const groupCode = String(row.groupCode !== undefined ? row.groupCode : row.code);
+                const groupColour = row.groupColour !== undefined ? row.groupColour : row.colour;
+                const alone = row.groupAlone === true;
+                const itemKey = alone
+                    ? groupItem + '\u0000' + groupColour + '\u0000' + groupCode
+                    : groupItem + '\u0000' + groupColour;
+                if (!buckets.has(itemKey)) {
+                    buckets.set(itemKey, {
+                        item: row.item,
+                        colour: row.colour,
+                        itemKey: itemKey,
+                        entries: []
+                    });
+                }
+                buckets.get(itemKey).entries.push({
+                    size: row.size,
+                    qty: Number(row.qty) || 0,
+                    showQty: row.showQty !== false,
+                    code: groupCode,
+                    displayCode: row.code || ''
+                });
+            });
+
+            const groups = [];
+            buckets.forEach(bucket => {
+                const codesBySize = new Map();
+                bucket.entries.forEach(entry => {
+                    if (!codesBySize.has(entry.size)) codesBySize.set(entry.size, new Set());
+                    codesBySize.get(entry.size).add(entry.code);
+                });
+                const conflict = [...codesBySize.values()].some(codes => codes.size > 1);
+                if (!conflict) {
+                    groups.push(bucket);
+                    return;
+                }
+                const byCode = new Map();
+                bucket.entries.forEach(entry => {
+                    const splitKey = bucket.itemKey + '\u0000' + entry.code;
+                    if (!byCode.has(splitKey)) {
+                        byCode.set(splitKey, {
+                            item: bucket.item,
+                            colour: bucket.colour,
+                            itemKey: splitKey,
+                            entries: []
+                        });
+                    }
+                    byCode.get(splitKey).entries.push(entry);
+                });
+                byCode.forEach(group => groups.push(group));
+            });
+
+            const displayRows = [];
+
+            groups.forEach(group => {
+                const merged = [];
+                const mergedIndex = new Map();
+                group.entries.forEach(entry => {
+                    const mergeKey = entry.size + '\u0000' + entry.code;
+                    if (!mergedIndex.has(mergeKey)) {
+                        mergedIndex.set(mergeKey, merged.length);
+                        merged.push({
+                            size: entry.size,
+                            qty: 0,
+                            showQty: entry.showQty,
+                            displayCode: entry.displayCode
+                        });
+                    }
+                    const target = merged[mergedIndex.get(mergeKey)];
+                    target.qty += entry.qty;
+                    if (!entry.showQty) target.showQty = false;
+                });
+
+                const displayCodes = [...new Set(merged.map(entry => String(entry.displayCode ?? '')))];
+                const code = displayCodes.length === 1 ? displayCodes[0] : '';
+                const item = group.item;
+                const colour = group.colour;
+                let cursor = 0;
+                let currentRowSizeCells = new Array(10).fill('');
+                let currentRowQtyCells = new Array(10).fill('');
+                let isFirstLineForGroup = true;
+                let nextCodeSlot = 0;
+                const codeLines = displayCodes.length === 1 ? null : merged.map(entry => ({
+                    size: entry.size,
+                    code: String(entry.displayCode ?? '')
+                }));
+
+                function pairAt(index) {
+                    if (!multiCodeEnabled || !codeLines) return null;
+                    const left = codeLines[index * 2];
+                    const right = codeLines[index * 2 + 1];
+                    if (!left && !right) return null;
+                    return {
+                        left: left ? `${left.size} ${left.code}`.trim() : '',
+                        right: right ? `${right.size} ${right.code}`.trim() : ''
+                    };
+                }
+
+                function takeCodePair() {
+                    const pair = pairAt(nextCodeSlot);
+                    nextCodeSlot += 1;
+                    return pair;
+                }
+
+                function flushRow() {
+                    displayRows.push({
+                        item: item,
+                        code: code,
+                        codeLines: codeLines,
+                        sizePair: isFirstLineForGroup ? null : takeCodePair(),
+                        codePair: takeCodePair(),
+                        colour: colour,
+                        itemKey: group.itemKey,
+                        showItemColour: isFirstLineForGroup,
+                        sizeCells: [...currentRowSizeCells],
+                        qtyCells: [...currentRowQtyCells]
+                    });
+                    isFirstLineForGroup = false;
+                    currentRowSizeCells = new Array(10).fill('');
+                    currentRowQtyCells = new Array(10).fill('');
+                    cursor = 0;
+                }
+
+                for (let itemData of merged) {
+                    let width = Math.max(5, Math.ceil(itemData.qty / 10) * 5);
+                    let cellsNeeded = width;
+                    let firstCellInItem = true;
+
+                    while (cellsNeeded > 0) {
+                        let spaceInCurrentRow = 10 - cursor;
+                        let take = Math.min(cellsNeeded, spaceInCurrentRow);
+
+                        for (let k = 0; k < take; k++) {
+                            let colIdx = cursor + k;
+                            if (firstCellInItem && k === 0) {
+                                currentRowSizeCells[colIdx] = itemData.size;
+                                currentRowQtyCells[colIdx] = itemData.showQty ? itemData.qty : '';
+                            } else {
+                                currentRowSizeCells[colIdx] = '';
+                                currentRowQtyCells[colIdx] = '';
+                            }
+                        }
+
+                        cellsNeeded -= take;
+                        cursor += take;
+                        firstCellInItem = false;
+
+                        if (cursor === 10) {
+                            flushRow();
+                        }
+                    }
+                }
+
+                if (cursor > 0) {
+                    flushRow();
+                }
+
+                if (multiCodeEnabled && codeLines) {
+                    const pairCount = Math.ceil(codeLines.length / 2);
+                    while (nextCodeSlot < pairCount) {
+                        displayRows.push({
+                            item: item,
+                            code: code,
+                            codeLines: codeLines,
+                            sizePair: takeCodePair(),
+                            codePair: takeCodePair(),
+                            colour: colour,
+                            itemKey: group.itemKey,
+                            showItemColour: false,
+                            sizeCells: new Array(10).fill(''),
+                            qtyCells: new Array(10).fill('')
+                        });
+                    }
+                }
+            });
+            return displayRows;
+        }
+
+        function blankGroup() {
+            return {
+                item: '',
+                code: '',
+                colour: '',
+                showItemColour: false,
+                filler: true,
+                sizeCells: new Array(10).fill(''),
+                qtyCells: new Array(10).fill('')
+            };
+        }
+
+        function a4ContentHeight() {
+            return (297 - 10) * 96 / 25.4;
+        }
+
+        function a4FillHeight() {
+            return a4ContentHeight() - 4;
+        }
+
+        function previewTableHeight() {
+            const table = document.querySelector('#preview-area table');
+            return table ? table.getBoundingClientRect().height : 0;
+        }
+
+        function spreadFiller(table) {
+            const fillHeight = a4FillHeight();
+            const blankRows = [...table.querySelectorAll('tbody tr[data-filler]')];
+            if (!blankRows.length) return;
+            const gap = Math.floor(fillHeight - table.getBoundingClientRect().height);
+            if (gap > 0) {
+                const base = Math.floor(gap / blankRows.length);
+                let remainder = gap - base * blankRows.length;
+                blankRows.forEach((row) => {
+                    const add = base + (remainder > 0 ? 1 : 0);
+                    if (remainder > 0) remainder -= 1;
+                    row.style.height = (row.getBoundingClientRect().height + add) + 'px';
+                });
+            }
+
+            let guard = 0;
+            while (table.getBoundingClientRect().height > fillHeight && guard < blankRows.length * 80) {
+                const row = blankRows[blankRows.length - 1 - (guard % blankRows.length)];
+                const height = row.getBoundingClientRect().height;
+                guard += 1;
+                if (height <= 2) {
+                    if (blankRows.every(item => item.getBoundingClientRect().height <= 2)) break;
+                    continue;
+                }
+                row.style.height = (height - 1) + 'px';
+            }
+        }
+
+        function measurePackedRows(rows, brand, info, trailingGap) {
+            document.getElementById('preview-area').innerHTML = writePreview(rows, brand, info, trailingGap);
+            return previewTableHeight();
+        }
+
+        function padRowsToPage(dataRows, brand, info, allowTrailingGap) {
+            const fillHeight = a4FillHeight();
+            const hasReal = dataRows.some(row => !row.filler);
+            let useGap = !!(allowTrailingGap && itemGapEnabled && hasReal);
+            if (useGap && measurePackedRows(dataRows, brand, info, true) > fillHeight) useGap = false;
+
+            const used = measurePackedRows(dataRows, brand, info, useGap);
+            if (used <= 0 || used >= fillHeight) return { rows: dataRows.slice(), trailingGap: useGap };
+
+            const blankHeight = measurePackedRows(dataRows.concat([blankGroup()]), brand, info, useGap) - used;
+            if (blankHeight <= 1) return { rows: dataRows.slice(), trailingGap: useGap };
+
+            let count = Math.floor((fillHeight - used) / blankHeight);
+            if (count < 1) return { rows: dataRows.slice(), trailingGap: useGap };
+
+            let rows = dataRows.concat(Array.from({ length: count }, blankGroup));
+            while (count > 0 && measurePackedRows(rows, brand, info, useGap) > fillHeight) {
+                count -= 1;
+                rows = dataRows.concat(Array.from({ length: count }, blankGroup));
+            }
+            return { rows, trailingGap: useGap };
+        }
+
+        function paginateSheetRows(dataRows, brand, info) {
+            const fillHeight = a4FillHeight();
+            const pages = [];
+            let rest = dataRows.slice();
+            if (!rest.length) return [padRowsToPage([], brand, info, false)];
+
+            while (rest.length) {
+                const height = measurePackedRows(rest, brand, info, false);
+                if (height <= fillHeight || rest.length === 1) {
+                    pages.push(padRowsToPage(rest, brand, info, true));
+                    break;
+                }
+                let lo = 1;
+                let hi = rest.length - 1;
+                let best = 1;
+                while (lo <= hi) {
+                    const mid = Math.floor((lo + hi) / 2);
+                    if (measurePackedRows(rest.slice(0, mid), brand, info, false) <= fillHeight) {
+                        best = mid;
+                        lo = mid + 1;
+                    } else {
+                        hi = mid - 1;
+                    }
+                }
+                pages.push({ rows: rest.slice(0, best), trailingGap: false });
+                rest = rest.slice(best);
+            }
+            return pages;
+        }
+
+        function renderSheetPacks() {
+            const area = document.getElementById('preview-area');
+            area.classList.add('is-sheet-preview');
+            const built = sheetPacks.map(pack => {
+                const dataRows = pack.rows && pack.rows.length ? processDataToRows(pack.rows, true) : [];
+                return { pages: paginateSheetRows(dataRows, pack.brand, pack.info), empty: !dataRows.length };
+            });
+            let html = '';
+            built.forEach((builtPack, index) => {
+                const pack = sheetPacks[index];
+                const active = index === activeSheetIndex ? ' is-active' : '';
+                const empty = builtPack.empty ? ' is-empty' : '';
+                html += `<section class="sheet-pack${active}${empty}" data-sheet-index="${index}">`;
+                builtPack.pages.forEach((page, pageIndex) => {
+                    html += `<div class="a4-page"><p class="page-label">第 ${pageIndex + 1} / ${builtPack.pages.length} 頁</p>${writePreview(page.rows, pack.brand, pack.info, page.trailingGap)}</div>`;
+                });
+                html += `</section>`;
+            });
+            area.innerHTML = html;
+            area.querySelectorAll('.sheet-pack').forEach(pack => { pack.style.display = 'flex'; });
+            area.querySelectorAll('.a4-page table').forEach(spreadFiller);
+            area.querySelectorAll('.sheet-pack').forEach(pack => { pack.style.display = ''; });
+            renderSheetTabs();
+        }
+
+        function renderTable() {
+            if (sheetPacks.length) {
+                renderSheetPacks();
+                return;
+            }
+            const area = document.getElementById('preview-area');
+            area.classList.remove('is-sheet-preview');
+            renderSheetTabs();
+            let dataRows = [];
+            if (!isBlankMode && globalData.length > 0) {
+                dataRows = processDataToRows(globalData, packingFromBatch);
+            }
+            const packed = padRowsToPage(dataRows, undefined, undefined, dataRows.length > 0);
+            area.innerHTML = writePreview(packed.rows, undefined, undefined, packed.trailingGap);
+            const table = area.querySelector('table');
+            if (table) spreadFiller(table);
+        }
+
+        window.addEventListener('beforeprint', renderTable);
+        window.addEventListener('afterprint', renderTable);
+
+        function writePreview(processedRows, brandName, infoText, trailingGap) {
+            const brand = brandName !== undefined ? brandName : (document.getElementById('brand-input').value.trim() || '');
+            const info = infoText !== undefined ? infoText : (document.getElementById('info-input').value.trim() || '');
+            
+            const itemWidth = 30;
+            const colourWidth = 20;
+            const sizeQtyLabelWidth = 10;
+            const handWriteColsCount = 10;
+            const handWriteCellWidth = (100 - itemWidth - colourWidth - sizeQtyLabelWidth) / handWriteColsCount;
+            let sizeQtyCols = `<col style="width: ${sizeQtyLabelWidth}%;">`;
+            for (let i = 0; i < handWriteColsCount; i++) {
+                sizeQtyCols += `<col style="width: ${handWriteCellWidth}%;">`;
+            }
+
+            let html = `
+                <table class="border-collapse border border-slate-900 table-fixed" style="width: calc(210mm - 8mm - 2px); min-width: calc(210mm - 8mm - 2px); flex-shrink: 0; box-sizing: border-box; font-size: var(--preview-font-size, 10px); line-height: 1.25;">
+                    <colgroup>
+                        <col style="width: ${itemWidth}%;">
+                        <col style="width: ${colourWidth}%;">
+                        ${sizeQtyCols}
+                    </colgroup>
+                    <thead>
+                        <tr class="border-b border-slate-900">
+                            <th class="border-r border-slate-900 py-1.5 px-1 text-center font-bold bg-print-gray">BRAND</th>
+                            <th class="brand-value border-r border-slate-900 py-1.5 px-2 text-center bg-white font-semibold break-all" contenteditable="true" spellcheck="false" style="font-size: var(--preview-brand-font-size, 12px);">${escapeHtml(brand)}</th>
+                            <th class="border-r border-slate-900 py-1.5 px-1 text-center font-bold bg-print-gray">INFO</th>
+                            <th colspan="${handWriteColsCount}" class="info-value py-1.5 px-2 text-center bg-white font-bold italic break-all" contenteditable="true" spellcheck="false" style="font-size: var(--preview-brand-font-size, 12px);">${escapeHtml(info)}</th>
+                        </tr>
+                        <tr class="border-b border-slate-900 bg-print-gray font-bold text-center" style="height: 24px;">
+                            <th class="border-r border-slate-900 py-0.5 px-1">ITEM</th>
+                            <th class="border-r border-slate-900 py-0.5 px-1">COLOUR</th>
+                            <th class="border-r border-slate-900 py-0.5 px-1 text-center font-bold bg-print-gray">SIZE/QTY</th>
+                            <th colspan="${handWriteColsCount}" class="py-0.5 px-1 bg-print-gray"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            const halfRowHeight = Math.floor(customRowHeight / 2);
+
+            function codeCell(text) {
+                return `<td class="border-r border-slate-900 py-0 px-1 font-medium italic align-middle text-center bg-white" contenteditable="true" spellcheck="false" style="height: ${halfRowHeight}px;">${escapeHtml(text)}</td>`;
+            }
+
+            function itemGapRow() {
+                return `<tr class="item-gap" style="height: ${halfRowHeight}px;"><td colspan="${3 + handWriteColsCount}" class="border-b border-slate-900 bg-white"></td></tr>`;
+            }
+
+            let previousItemKey = null;
+            processedRows.forEach((row, index) => {
+                if (!row.filler && itemGapEnabled) {
+                    const itemKey = row.itemKey !== undefined ? row.itemKey : (String(row.item) + '\u0000' + String(row.code));
+                    if (previousItemKey !== null && itemKey !== previousItemKey) {
+                        html += itemGapRow();
+                    }
+                    previousItemKey = itemKey;
+                }
+                const fillerAttr = row.filler ? ' data-filler="1"' : '';
+                // === SIZE 行 (Item 名稱與 Size) ===
+                html += `<tr${fillerAttr} class="border-b border-slate-700" style="height: ${halfRowHeight}px;">`;
+                if (row.sizePair) {
+                    html += codeCell(row.sizePair.left);
+                    html += codeCell(row.sizePair.right);
+                } else {
+                    const itemFont = row.showItemColour ? ' style="font-size: var(--preview-item-font-size, 12px);"' : '';
+                    html += `<td class="border-r border-slate-900 py-0 px-1 font-bold align-middle text-center bg-white" contenteditable="true" spellcheck="false"${itemFont}>${row.showItemColour ? row.item : ''}</td>`;
+                    html += `<td class="border-r border-slate-900 py-0 px-1 font-semibold align-middle text-center bg-white" contenteditable="true" spellcheck="false"${itemFont}>${row.showItemColour ? row.colour : ''}</td>`;
+                }
+                html += `<td class="border-r border-slate-900 py-0 px-0.5 text-center font-bold bg-print-gray-soft align-middle">SIZE</td>`;
+
+                for (let c = 0; c < handWriteColsCount; c++) {
+                    let val = row.sizeCells[c];
+                    let isThickBorder = (c === 3 || c === 7 || c === handWriteColsCount - 1);
+                    let borderColor = isThickBorder ? 'border-r border-slate-900' : 'border-r border-slate-700';
+                    let bgClass = val !== '' ? 'bg-size font-bold' : 'bg-white';
+                    html += `<td class="${borderColor} py-0 px-1 text-center align-middle ${bgClass}" contenteditable="true" spellcheck="false">${val}</td>`;
+                }
+                html += `</tr>`;
+
+                // === QTY 行 (商品代號與 Qty) ===
+                html += `<tr${fillerAttr} class="border-b border-slate-900" style="height: ${halfRowHeight}px;">`;
+                if (row.codePair) {
+                    html += codeCell(row.codePair.left);
+                    html += codeCell(row.codePair.right);
+                } else {
+                    html += `<td class="border-r border-slate-900 py-0 px-1 font-medium italic align-middle text-center bg-white" contenteditable="true" spellcheck="false">${row.showItemColour ? row.code : ''}</td>`;
+                    html += `<td class="border-r border-slate-900 py-0 px-1 bg-white align-middle" contenteditable="true" spellcheck="false"></td>`;
+                }
+                html += `<td class="border-r border-slate-900 py-0 px-0.5 text-center font-bold bg-print-gray-soft align-middle" style="height: ${halfRowHeight}px;">QTY</td>`;
+
+                for (let c = 0; c < handWriteColsCount; c++) {
+                    let val = row.qtyCells[c];
+                    let isThickBorder = (c === 3 || c === 7 || c === handWriteColsCount - 1);
+                    let borderColor = isThickBorder ? 'border-r border-slate-900' : 'border-r border-slate-700';
+                    let bgClass = val !== '' ? 'bg-emerald-50/20 font-bold' : 'bg-white';
+                    html += `<td class="${borderColor} py-0 px-1 text-center align-middle ${bgClass}" contenteditable="true" spellcheck="false" style="height: ${halfRowHeight}px;">${val}</td>`;
+                }
+                html += `</tr>`;
+                const next = processedRows[index + 1];
+                if (trailingGap && itemGapEnabled && !row.filler && (!next || next.filler)) {
+                    html += itemGapRow();
+                }
+            });
+
+            html += `
+                    </tbody>
+                </table>
+            `;
+
+            return html;
+        }
+
+        function inventorySheet(processedRows, brandName, infoText) {
+            const exportRows = [
+                ['BRAND', '', '', brandName, '', '', 'INFO', '', '', infoText, '', '', ''],
+                ['ITEM', 'COLOUR', 'SIZE/QTY (跨行連續10格)', '', '', '', '', '', '', '', '', '', '']
+            ];
+
+            const merges = [
+                { s: { r: 0, c: 0 }, e: { r: 0, c: 2 } },
+                { s: { r: 0, c: 3 }, e: { r: 0, c: 5 } },
+                { s: { r: 0, c: 6 }, e: { r: 0, c: 8 } },
+                { s: { r: 0, c: 9 }, e: { r: 0, c: 12 } }
+            ];
+            let excelRow = 2;
+
+            processedRows.forEach(row => {
+                const showItem = row.sizePair ? row.sizePair.left : (row.showItemColour ? row.item : '');
+                const showColour = row.sizePair ? row.sizePair.right : (row.showItemColour ? row.colour : '');
+                const showCode = row.codePair ? row.codePair.left : (row.showItemColour ? row.code : '');
+                const underColour = row.codePair ? row.codePair.right : '';
+
+                exportRows.push([showItem, showColour, 'SIZE', ...row.sizeCells]);
+                excelRow += 1;
+                exportRows.push([showCode, underColour, 'QTY', ...row.qtyCells]);
+                excelRow += 1;
+            });
+
+            const ws = XLSX.utils.aoa_to_sheet(exportRows);
+            ws['!merges'] = merges;
+            ws['!pageSetup'] = {
+                paperSize: 9,
+                orientation: 'portrait',
+                fitToWidth: 1,
+                fitToHeight: 1
+            };
+            ws['!margins'] = {
+                left: 0.15,
+                right: 0.15,
+                top: 0.2,
+                bottom: 0.2,
+                header: 0.05,
+                footer: 0.05
+            };
+            
+            if(!ws['!printOptions']) ws['!printOptions'] = {};
+            ws['!printOptions'].centerHorizontal = true;
+
+            return ws;
+        }
+
+        function triggerExport() {
+            const wb = XLSX.utils.book_new();
+            const usedNames = new Set();
+            if (sheetPacks.length) {
+                sheetPacks.forEach(pack => {
+                    const processedRows = pack.rows && pack.rows.length ? processDataToRows(pack.rows, true) : [];
+                    const ws = inventorySheet(processedRows, pack.brand, pack.info);
+                    XLSX.utils.book_append_sheet(wb, ws, excelSafeSheetName(pack.name, usedNames));
+                });
+            } else {
+                let processedRows = [];
+                if (!isBlankMode && globalData.length > 0) {
+                    processedRows = processDataToRows(globalData, packingFromBatch);
+                } else {
+                    const targetRowCount = Math.floor(950 / Math.max(customRowHeight, 24));
+                    for (let i = 0; i < targetRowCount; i++) {
+                        processedRows.push({
+                            item: '',
+                            code: '',
+                            colour: '',
+                            showItemColour: false,
+                            sizeCells: new Array(10).fill(''),
+                            qtyCells: new Array(10).fill('')
+                        });
+                    }
+                }
+                const brandName = document.getElementById('brand-input').value.trim() || '';
+                const infoText = document.getElementById('info-input').value.trim() || '';
+                XLSX.utils.book_append_sheet(wb, inventorySheet(processedRows, brandName, infoText), "庫存手填表格");
+            }
+            XLSX.writeFile(wb, "Inventory_Grid_Format.xlsx");
+        }
+
+        function showModal(title, message) {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-message').innerText = message;
+            document.getElementById('custom-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('custom-modal').classList.add('hidden');
+        }
+    
+
+        function openColumnModal() {
+            document.getElementById('columnModal').classList.remove('hidden');
+        }
+
+        function switchPage(page) {
+            const step1 = document.getElementById('pageStep1');
+            const step2 = document.getElementById('pageStep2');
+            const tab1 = document.getElementById('pageTab1');
+            const tab2 = document.getElementById('pageTab2');
+            const showPacking = page === 'packing';
+            step1.classList.toggle('hidden', showPacking);
+            step2.classList.toggle('hidden', !showPacking);
+            tab1.className = showPacking ? 'ui-tab' : 'ui-tab ui-tab-active';
+            tab2.className = showPacking ? 'ui-tab ui-tab-active' : 'ui-tab';
+            if (showPacking) renderTable();
+        }
+
+        function sendBatchToPacking() {
+            if (!lastBatchResults.length) {
+                showToast('目前尚無比對結果可送到盤點表', 'error');
+                return;
+            }
+            const sorted = sortResults(lastBatchResults).filter(row => row.matched);
+            if (!sorted.length) {
+                showToast('沒有已匹配的商品可送到盤點表', 'error');
+                return;
+            }
+            globalData = sorted.map(row => ({
+                item: String(row.商品名稱 || '').trim(),
+                code: String(row.商品代號 || '').trim(),
+                colour: String(row.顏色名稱 || '').trim(),
+                size: String(row.尺寸名稱 || '').trim(),
+                qty: Number(row.quantity) || 1
+            })).filter(row => row.item !== '');
+            isBlankMode = false;
+            const brands = [...new Set(sorted.map(row => String(row.品牌名稱 || '').trim()).filter(Boolean))];
+            document.getElementById('brand-input').value = brands.length === 1 ? brands[0] : document.getElementById('brand-input').value;
+            showChosenFile('file-name-display', `已接收條碼比對結果 (${globalData.length} 筆)`);
+            document.getElementById('stats-badge').innerHTML = `<i class="fa-solid fa-circle-check mr-1.5"></i>已接收 ${globalData.length} 筆條碼比對結果`;
+            switchPage('packing');
+            showToast(`已送出 ${globalData.length} 筆到盤點表`, 'success');
+        }
+
+    </script>
+</body>
+</html>
