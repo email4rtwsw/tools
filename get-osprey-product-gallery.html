@@ -1,109 +1,180 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>產品頁面圖片一鍵抓取與標準化命名工具</title>
+  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            zinc: {
+              950: '#09090b',
+              900: '#18181b',
+              850: '#141417',
+              800: '#27272a',
+              400: '#a1a1aa',
+              100: '#f4f4f5',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- JSZip & FileSaver CDN for client-side ZIP packaging -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Inter', 'Noto Sans TC', sans-serif; }
-    .card-dragging { opacity: .45; transform: scale(.98); }
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+    }
+    .card-dragging {
+      opacity: 0.45;
+      transform: scale(0.98);
+    }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col selection:bg-zinc-100 selection:text-zinc-950">
+
+  <!-- 頂部導覽列 (shadcn/ui 暗黑風格) -->
+  <header class="bg-zinc-950/90 backdrop-blur border-b border-zinc-800/80 sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm shrink-0">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <div class="w-10 h-10 rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-100 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
           </svg>
         </div>
         <div>
-          <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">產品頁面圖片一鍵抓取與標準化命名工具</h1>
-          <p class="text-xs text-slate-500">貼上產品網址自動提取高清大圖，依「產品名稱-顏色-01, 02, 03...」打包下載</p>
+          <h1 class="text-base sm:text-lg font-bold text-zinc-50 tracking-tight">產品頁面圖片一鍵抓取與標準化命名工具</h1>
+          <p class="text-xs text-zinc-400">貼上產品網址自動提取高清大圖，依「產品名稱-顏色-01, 02, 03...」打包下載</p>
         </div>
       </div>
 
+      <!-- 右上角快捷操作按鈕群 -->
       <div class="flex flex-wrap items-center gap-2">
-        <button id="btnCopyUrls" type="button" onclick="_0x9a1()" disabled
-          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition disabled:opacity-40 disabled:cursor-not-allowed">
+        <button id="btnCopyUrls" type="button" onclick="copyImageUrls()" disabled
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs sm:text-sm font-medium border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 transition disabled:opacity-40 disabled:cursor-not-allowed">
+          <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+          </svg>
           複製圖片網址清單 (CSV用)
         </button>
-        <button id="btnCopyNames" type="button" onclick="_0x9a2()" disabled
-          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition disabled:opacity-40 disabled:cursor-not-allowed">
+
+        <button id="btnCopyNames" type="button" onclick="copyFilenameList()" disabled
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs sm:text-sm font-medium border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 transition disabled:opacity-40 disabled:cursor-not-allowed">
+          <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
           複製新檔名清單
         </button>
-        <button id="btnDownloadZip" type="button" onclick="_0x9a3()" disabled
-          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+
+        <button id="btnDownloadZip" type="button" onclick="downloadAllAsZip()" disabled
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-xs sm:text-sm font-semibold bg-zinc-100 hover:bg-white text-zinc-950 transition disabled:opacity-40 disabled:cursor-not-allowed">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
           打包下載 ZIP (<span id="zipCount">0</span>)
         </button>
       </div>
     </div>
   </header>
 
+  <!-- 訊息提示橫幅 (取代 alert) -->
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
+  <!-- 主要內容區 -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+
+    <!-- 核心區塊：單一產品頁面網址輸入 + 命名設定 -->
+    <section class="bg-zinc-900/50 rounded-xl border border-zinc-800 p-5 sm:p-6 space-y-5">
+      <!-- 網址輸入列 -->
       <div>
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-2">
-          <label for="inputProductUrl" class="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold flex items-center justify-center">1</span>
+          <label for="inputProductUrl" class="text-sm font-bold text-zinc-100 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full border border-zinc-700 bg-zinc-900 text-zinc-200 text-xs font-bold flex items-center justify-center">1</span>
             貼上產品頁面網址（Osprey、Shopify、WooCommerce 或品牌官網）
           </label>
-          <span class="text-xs font-mono text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">
-            命名預覽：<strong id="livePatternPreview" class="text-emerald-700">Quasar 26-Black-01.jpg</strong>
+          <span class="text-xs font-mono text-zinc-400 border border-zinc-800 bg-zinc-950 px-2.5 py-1 rounded-md">
+            命名預覽：<strong id="livePatternPreview" class="text-zinc-100">Quasar 26-Black-01.jpg</strong>
           </span>
         </div>
 
         <div class="flex flex-col sm:flex-row gap-2.5">
           <div class="relative flex-1">
-            <input id="inputProductUrl" type="url" placeholder="例如：https://www.osprey.com/quasar-26-quasar26f22-670"
-              class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition" />
+            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-500">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
+              </svg>
+            </div>
+            <input id="inputProductUrl" type="url"
+              placeholder="例如：https://www.osprey.com/quasar-26-quasar26f22-670"
+              class="w-full rounded-md border border-zinc-800 bg-zinc-950 text-zinc-100 placeholder:text-zinc-500 pl-10 pr-9 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400 focus:border-zinc-700 transition" />
+            <button type="button" onclick="document.getElementById('inputProductUrl').value=''; document.getElementById('inputProductUrl').focus();"
+              title="清除網址"
+              class="absolute inset-y-0 right-0 pr-3 flex items-center text-zinc-500 hover:text-zinc-200">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
           </div>
-          <button id="btnFetchUrl" type="button" onclick="_0x9a4()"
-            class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition shrink-0 disabled:opacity-50 disabled:cursor-not-allowed">
+
+          <button id="btnFetchUrl" type="button" onclick="fetchProductPageImages()"
+            class="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-md bg-zinc-100 hover:bg-white text-zinc-950 text-sm font-semibold transition shrink-0 disabled:opacity-50 disabled:cursor-not-allowed">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
             抓取產品圖片
           </button>
         </div>
       </div>
 
-      <div id="fetchStatusBox" class="hidden rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2">
+      <!-- 進度條與狀態提示區 -->
+      <div id="fetchStatusBox" class="hidden rounded-lg bg-zinc-950 border border-zinc-800 p-3.5 space-y-2">
         <div class="flex items-center justify-between text-xs font-medium">
-          <span id="fetchStatusText" class="text-slate-700 flex items-center gap-2"></span>
-          <span id="fetchProgressPct" class="font-mono text-slate-500">0%</span>
+          <span id="fetchStatusText" class="text-zinc-200 flex items-center gap-2">
+            <span class="inline-block w-2 h-2 rounded-full bg-zinc-100 animate-ping"></span>
+            正在透過代理伺服器讀取產品網頁...
+          </span>
+          <span id="fetchProgressPct" class="font-mono text-zinc-400">20%</span>
         </div>
-        <div class="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
-          <div id="fetchProgressBar" class="bg-emerald-600 h-1.5 rounded-full transition-all duration-300" style="width:0%"></div>
+        <div class="w-full bg-zinc-800 rounded-full h-1.5 overflow-hidden">
+          <div id="fetchProgressBar" class="bg-zinc-100 h-1.5 rounded-full transition-all duration-300" style="width: 20%"></div>
         </div>
       </div>
 
-      <div class="pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- 命名規則與格式設定欄位 -->
+      <div class="pt-4 border-t border-zinc-800/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div>
-          <label for="inputProductName" class="block text-xs font-semibold text-slate-600 mb-1">產品名稱</label>
-          <input id="inputProductName" type="text" value="Quasar 26"
-            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition" />
+          <label for="inputProductName" class="block text-xs font-semibold text-zinc-400 mb-1">產品名稱</label>
+          <input id="inputProductName" type="text" value="Quasar 26" placeholder="例如：Quasar 26"
+            class="w-full rounded-md border border-zinc-800 bg-zinc-950 text-zinc-100 placeholder:text-zinc-500 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400 focus:border-zinc-700 transition" />
         </div>
+
         <div>
-          <label for="inputColor" class="block text-xs font-semibold text-slate-600 mb-1">顏色</label>
-          <input id="inputColor" type="text" value="Black"
-            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition" />
+          <label for="inputColor" class="block text-xs font-semibold text-zinc-400 mb-1">顏色</label>
+          <input id="inputColor" type="text" value="Black" placeholder="例如：Black"
+            class="w-full rounded-md border border-zinc-800 bg-zinc-950 text-zinc-100 placeholder:text-zinc-500 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400 focus:border-zinc-700 transition" />
         </div>
+
         <div>
-          <label for="inputStartIndex" class="block text-xs font-semibold text-slate-600 mb-1">起始編號（自動補零兩位數）</label>
+          <label for="inputStartIndex" class="block text-xs font-semibold text-zinc-400 mb-1">起始編號（自動補零兩位數）</label>
           <input id="inputStartIndex" type="number" min="1" max="999" value="1"
-            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition" />
+            class="w-full rounded-md border border-zinc-800 bg-zinc-950 text-zinc-100 placeholder:text-zinc-500 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400 focus:border-zinc-700 transition" />
         </div>
+
         <div>
-          <label for="selectOutputFormat" class="block text-xs font-semibold text-slate-600 mb-1">輸出圖片格式</label>
+          <label for="selectOutputFormat" class="block text-xs font-semibold text-zinc-400 mb-1">輸出圖片格式</label>
           <select id="selectOutputFormat"
-            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition">
+            class="w-full rounded-md border border-zinc-800 bg-zinc-950 text-zinc-100 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400 focus:border-zinc-700 transition">
             <option value="original">保留原格式（Original）</option>
             <option value="jpg">統一轉為 JPG（白底無透明）</option>
             <option value="webp">統一轉為 WebP（Shopify 推薦）</option>
@@ -111,53 +182,96 @@
         </div>
       </div>
 
+      <!-- 備用折疊面板：防封鎖手動貼上區 -->
       <div class="pt-1">
-        <button type="button" onclick="_0x9a5()" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-emerald-700 transition">
+        <button type="button" onclick="toggleFallbackDrawer()"
+          class="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-300 hover:text-white transition">
+          <svg id="fallbackChevron" class="w-4 h-4 transition-transform duration-200 rotate-90" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
           貼上網頁原始碼 / 圖片網址（動態渲染或網站阻擋自動抓取時的備用方案）
         </button>
-        <div id="fallbackDrawer" class="mt-3 p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-          <textarea id="textareaFallbackHtml" rows="4" placeholder="貼上網頁 HTML 原始碼、__NEXT_DATA__ JSON、Markdown 內容，或每行一個圖片網址..."
-            class="w-full rounded-xl border border-slate-300 bg-white p-3 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+
+        <div id="fallbackDrawer" class="mt-3 p-4 rounded-lg bg-zinc-950 border border-zinc-800 space-y-3">
+          <p class="text-xs text-zinc-400 leading-relaxed">
+            若品牌官網使用動態渲染或啟用防爬蟲保護導致自動抓取受阻，可在該產品頁面按 <kbd class="px-1.5 py-0.5 bg-zinc-900 border border-zinc-700 text-zinc-200 rounded text-[11px]">Ctrl+U</kbd>（Mac 為 <kbd class="px-1.5 py-0.5 bg-zinc-900 border border-zinc-700 text-zinc-200 rounded text-[11px]">Cmd+Option+U</kbd>）或於開發者工具複製元素／網路圖片網址並貼入下方：
+          </p>
+          <textarea id="textareaFallbackHtml" rows="4"
+            placeholder="貼上網頁 HTML 原始碼、__NEXT_DATA__ JSON、Markdown 內容，或每行一個圖片網址 (https://...)..."
+            class="w-full rounded-md border border-zinc-800 bg-zinc-900 text-zinc-100 placeholder:text-zinc-500 p-3 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-zinc-400"></textarea>
           <div class="flex justify-end gap-2">
             <button type="button" onclick="document.getElementById('textareaFallbackHtml').value=''"
-              class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200 transition">清空</button>
-            <button type="button" onclick="_0x9a6()"
-              class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">提取並重新命名</button>
+              class="px-3 py-1.5 rounded-md text-xs font-medium text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200 transition">
+              清空
+            </button>
+            <button type="button" onclick="parseFallbackInput()"
+              class="px-4 py-1.5 rounded-md text-xs font-semibold bg-zinc-100 hover:bg-white text-zinc-950 transition">
+              提取並重新命名
+            </button>
           </div>
         </div>
       </div>
     </section>
 
+    <!-- 圖片篩選與排序工作台 -->
     <section id="workspaceSection" class="hidden space-y-6">
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
+      <div class="bg-zinc-900/50 rounded-xl border border-zinc-800 p-5 sm:p-6">
+        <!-- 工具列：全選/取消、顯示小圖切換、清空 -->
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-4 mb-5 border-b border-zinc-800/80">
           <div>
-            <h2 class="text-base font-bold text-slate-900">勾選要下載的產品圖並拖曳排序（決定 01、02、03 編號）</h2>
-            <p class="text-xs text-slate-500 mt-0.5">
-              已選取 <strong id="selectedCountBadge" class="text-emerald-700">0</strong> 張（已暫存 <strong id="cachedCountBadge" class="text-slate-800">0</strong> 張／共偵測 <span id="detectedTotalBadge">0</span> 張）
+            <h2 class="text-base font-bold text-zinc-100 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full border border-zinc-700 bg-zinc-900 text-zinc-200 text-xs font-bold flex items-center justify-center">2</span>
+              勾選要下載的產品圖並拖曳排序（決定 01、02、03 編號）
+            </h2>
+            <p class="text-xs text-zinc-400 mt-0.5">
+              已選取 <strong id="selectedCountBadge" class="text-zinc-100">0</strong> 張（已暫存 <strong id="cachedCountBadge" class="text-zinc-200">0</strong> 張／共偵測 <span id="detectedTotalBadge">0</span> 張）
             </p>
           </div>
+
           <div class="flex flex-wrap items-center gap-2.5">
-            <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg cursor-pointer select-none">
-              <input id="chkShowSmallImages" type="checkbox" onchange="_0x9a7()" class="rounded border-slate-300 text-emerald-600" />
+            <label class="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-300 border border-zinc-800 bg-zinc-950 px-3 py-1.5 rounded-md cursor-pointer select-none">
+              <input id="chkShowSmallImages" type="checkbox" onchange="renderAll()"
+                class="rounded border-zinc-700 bg-zinc-900 text-zinc-100 focus:ring-zinc-400" />
               顯示小圖 (&lt;300px)
             </label>
-            <button type="button" onclick="_0x9a8(true)" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">全選</button>
-            <button type="button" onclick="_0x9a8(false)" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">取消全選</button>
-            <button type="button" onclick="_0x9a9()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-red-50 hover:bg-red-100 text-red-600 transition">清空全部</button>
+
+            <button type="button" onclick="toggleSelectAll(true)"
+              class="px-3 py-1.5 rounded-md text-xs font-medium border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 transition">
+              全選
+            </button>
+            <button type="button" onclick="toggleSelectAll(false)"
+              class="px-3 py-1.5 rounded-md text-xs font-medium border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 transition">
+              取消全選
+            </button>
+            <button type="button" onclick="clearAllImages()"
+              class="px-3 py-1.5 rounded-md text-xs font-medium border border-red-900/60 bg-red-950/50 hover:bg-red-950 text-red-300 transition">
+              清空全部
+            </button>
           </div>
         </div>
-        <div id="thumbnailGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"></div>
+
+        <!-- 圖片卡片網格 -->
+        <div id="thumbnailGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+          <!-- 動態產生縮圖卡片 -->
+        </div>
       </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="p-5 sm:p-6 border-b border-slate-100">
-          <h2 class="text-base font-bold text-slate-900">已選取圖片的標準化檔名預覽表</h2>
+      <!-- 即時新舊檔名對照表 -->
+      <div class="bg-zinc-900/50 rounded-xl border border-zinc-800 overflow-hidden">
+        <div class="p-5 sm:p-6 border-b border-zinc-800/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-zinc-100 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full border border-zinc-700 bg-zinc-900 text-zinc-200 text-xs font-bold flex items-center justify-center">3</span>
+              已選取圖片的標準化檔名預覽表
+            </h2>
+            <p class="text-xs text-zinc-400 mt-0.5">抓取階段已存入暫存的圖片會直接打包進 ZIP，不會在下載 ZIP 時重新抓取</p>
+          </div>
         </div>
+
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+              <tr class="bg-zinc-950 border-b border-zinc-800 text-xs font-semibold text-zinc-400 uppercase tracking-wider">
                 <th class="py-3 px-4 w-16">編號</th>
                 <th class="py-3 px-4 w-20">預覽</th>
                 <th class="py-3 px-4">解析度</th>
@@ -166,421 +280,1049 @@
                 <th class="py-3 px-4 text-right w-28">單張操作</th>
               </tr>
             </thead>
-            <tbody id="previewTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+            <tbody id="previewTableBody" class="divide-y divide-zinc-800/70 text-sm">
+              <!-- 動態產生表格列 -->
+            </tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <div id="emptyState" class="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2">
-      <p class="text-sm font-semibold text-slate-800">在上方貼上產品頁面網址並點擊「抓取產品圖片」</p>
-      <p class="text-xs text-slate-500 max-w-md mx-auto">系統會自動解析頁面中的商品主圖、JSON-LD 結構化圖庫與高解析度多角度照片。</p>
+    <!-- 空狀態引導卡片 -->
+    <div id="emptyState" class="bg-zinc-900/50 rounded-xl border border-zinc-800 p-10 text-center space-y-2">
+      <div class="mx-auto w-12 h-12 rounded-xl border border-zinc-800 bg-zinc-950 text-zinc-300 flex items-center justify-center mb-2">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+        </svg>
+      </div>
+      <p class="text-sm font-semibold text-zinc-100">在上方貼上產品頁面網址並點擊「抓取產品圖片」</p>
+      <p class="text-xs text-zinc-400 max-w-md mx-auto">
+        系統會自動解析頁面中的商品主圖、JSON-LD 結構化圖庫與高解析度多角度照片，並自動過濾小圖示與重複縮圖。
+      </p>
     </div>
+
   </main>
 
-  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-400">
+  <!-- 頁尾 -->
+  <footer class="bg-zinc-950 border-t border-zinc-800/80 py-4 text-center text-xs text-zinc-500">
     所有圖片解析、尺寸過濾、格式轉換與 ZIP 打包均在瀏覽器本機端執行。
   </footer>
 
   <script>
-    const _0xS = [
-      "aHR0cHM6Ly9yLmppbmEuYWkv",
-      "aHR0cHM6Ly9hcGkuYWxsb3JpZ2lucy53aW4vcmF3P3VybD0=",
-      "aHR0cHM6Ly9hcGkuYWxsb3JpZ2lucy53aW4vZ2V0P3VybD0=",
-      "aHR0cHM6Ly9jb3JzcHJveHkuaW8vP3VybD0=",
-      "aHR0cHM6Ly9hcGkuY29kZXRhYnMuY29tL3YxL3Byb3h5P3F1ZXN0PQ==",
-      "aHR0cHM6Ly90aGluZ3Byb3h5LmZyZWVib2FyZC5pby9mZXRjaC8="
-    ];
-    const _0xD = s => atob(s);
-    let _0xL = [], _0xG = null;
+    // 全域圖片資料陣列
+    // 項目結構: { id, url, width, height, ext, selected, isSmall, cachedRawBlob, cachedConvertedBlob, cachedConvertedFormat, cacheMiss }
+    let imageItems = [];
+    let draggedId = null;
 
-    ['inputProductName','inputColor','inputStartIndex'].forEach(k => {
-      document.getElementById(k).addEventListener('input', _0x9a7);
-      document.getElementById(k).addEventListener('change', _0x9a7);
+    ['inputProductName', 'inputColor', 'inputStartIndex'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderAll);
+      document.getElementById(id).addEventListener('change', renderAll);
     });
+
     document.getElementById('selectOutputFormat').addEventListener('change', () => {
-      _0xL.forEach(x => { x.cachedConvertedBlob = null; x.cachedConvertedFormat = null; });
-      _0x9a7();
-    });
-    document.getElementById('inputProductUrl').addEventListener('keydown', e => {
-      if (e.key === 'Enter') { e.preventDefault(); _0x9a4(); }
+      imageItems.forEach(item => {
+        item.cachedConvertedBlob = null;
+        item.cachedConvertedFormat = null;
+      });
+      renderAll();
     });
 
-    function _0x9a5() {
-      document.getElementById('fallbackDrawer').classList.toggle('hidden');
+    document.getElementById('inputProductUrl').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        fetchProductPageImages();
+      }
+    });
+
+    function toggleFallbackDrawer() {
+      const drawer = document.getElementById('fallbackDrawer');
+      const chevron = document.getElementById('fallbackChevron');
+      const isHidden = drawer.classList.contains('hidden');
+      drawer.classList.toggle('hidden');
+      chevron.style.transform = isHidden ? 'rotate(90deg)' : 'rotate(0deg)';
     }
 
-    function _0xP(v, m = '', p = 0) {
-      const b = document.getElementById('fetchStatusBox'), t = document.getElementById('fetchStatusText'),
-            n = document.getElementById('fetchProgressPct'), r = document.getElementById('fetchProgressBar');
-      if (!v) { b.classList.add('hidden'); r.style.width = '0%'; n.textContent = '0%'; return; }
-      b.classList.remove('hidden');
-      const c = Math.max(0, Math.min(100, Number(p) || 0));
-      t.innerHTML = `<span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span><span>${m}</span>`;
-      n.textContent = `${c}%`;
-      r.style.width = `${c}%`;
+    function setFetchProgress(visible, message = '', pct = 0) {
+      const box = document.getElementById('fetchStatusBox');
+      const textEl = document.getElementById('fetchStatusText');
+      const pctEl = document.getElementById('fetchProgressPct');
+      const barEl = document.getElementById('fetchProgressBar');
+
+      if (!box || !textEl || !pctEl || !barEl) return;
+
+      if (!visible) {
+        box.classList.add('hidden');
+        barEl.style.width = '0%';
+        pctEl.textContent = '0%';
+        return;
+      }
+
+      box.classList.remove('hidden');
+      const safePct = Math.max(0, Math.min(100, Number(pct) || 0));
+      textEl.innerHTML = `
+        <span class="inline-block w-2 h-2 rounded-full bg-zinc-100 animate-ping"></span>
+        <span>${message}</span>
+      `;
+      pctEl.textContent = `${safePct}%`;
+      barEl.style.width = `${safePct}%`;
     }
 
-    function _0xT(msg, tp = 'info') {
-      const box = document.getElementById('toastContainer');
-      const map = {
-        success: 'bg-emerald-900 text-emerald-50 border-emerald-700',
-        error: 'bg-rose-900 text-rose-50 border-rose-700',
-        warning: 'bg-amber-900 text-amber-50 border-amber-700',
-        info: 'bg-slate-900 text-slate-50 border-slate-700'
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+
+      const styles = {
+        success: 'bg-zinc-900 text-zinc-100 border-zinc-700',
+        error: 'bg-red-950/95 text-red-100 border-red-800',
+        warning: 'bg-amber-950/95 text-amber-100 border-amber-800',
+        info: 'bg-zinc-900 text-zinc-100 border-zinc-800'
       };
-      const el = document.createElement('div');
-      el.className = `pointer-events-auto rounded-xl border px-4 py-3 text-xs font-medium shadow-lg transition-all duration-300 ${map[tp] || map.info}`;
-      el.textContent = msg;
-      box.appendChild(el);
-      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 4200);
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto rounded-lg border px-4 py-3 text-xs font-medium shadow-lg transition-all duration-300 ${styles[type] || styles.info}`;
+      toast.textContent = message;
+
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => {
+          toast.remove();
+        }, 300);
+      }, 4200);
     }
 
-    async function _0xFetchPage(u) {
-      const enc = encodeURIComponent(u);
-      const list = [
-        { n: 'Channel 1', url: _0xD(_0xS[0]) + u, fn: async r => await r.text() },
-        { n: 'Channel 2', url: _0xD(_0xS[1]) + enc, fn: async r => await r.text() },
-        { n: 'Channel 3', url: _0xD(_0xS[2]) + enc, fn: async r => (await r.json())?.contents || '' },
-        { n: 'Channel 4', url: _0xD(_0xS[3]) + enc, fn: async r => await r.text() },
-        { n: 'Channel 5', url: _0xD(_0xS[4]) + enc, fn: async r => await r.text() },
-        { n: 'Channel 6', url: _0xD(_0xS[5]) + u, fn: async r => await r.text() }
+    async function fetchHtmlWithProxies(targetUrl) {
+      const encoded = encodeURIComponent(targetUrl);
+      const proxies = [
+        {
+          name: 'Jina Reader (JS動態渲染)',
+          url: `https://r.jina.ai/${targetUrl}`,
+          extract: async (res) => await res.text()
+        },
+        {
+          name: 'AllOrigins Raw',
+          url: `https://api.allorigins.win/raw?url=${encoded}`,
+          extract: async (res) => await res.text()
+        },
+        {
+          name: 'AllOrigins JSON',
+          url: `https://api.allorigins.win/get?url=${encoded}`,
+          extract: async (res) => {
+            const json = await res.json();
+            return json && json.contents ? json.contents : '';
+          }
+        },
+        {
+          name: 'CorsProxy.io',
+          url: `https://corsproxy.io/?url=${encoded}`,
+          extract: async (res) => await res.text()
+        },
+        {
+          name: 'CodeTabs Proxy',
+          url: `https://api.codetabs.com/v1/proxy?quest=${encoded}`,
+          extract: async (res) => await res.text()
+        },
+        {
+          name: 'ThingProxy',
+          url: `https://thingproxy.freeboard.io/fetch/${targetUrl}`,
+          extract: async (res) => await res.text()
+        }
       ];
-      for (let i = 0; i < list.length; i++) {
-        _0xP(true, `通道 ${i + 1}/${list.length} 讀取中...`, 12 + Math.round((i / list.length) * 65));
+
+      let lastError = null;
+      for (let i = 0; i < proxies.length; i++) {
+        const proxy = proxies[i];
+        const pct = 12 + Math.round((i / proxies.length) * 65);
+        setFetchProgress(true, `正在嘗試通道 ${i + 1}/${proxies.length}（${proxy.name}）讀取頁面...`, pct);
+
         try {
-          const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 16000);
-          const res = await fetch(list[i].url, { signal: ac.signal });
-          clearTimeout(tm);
-          if (!res.ok) continue;
-          const txt = await list[i].fn(res);
-          if (txt && txt.length > 200) return { content: txt, sourceName: list[i].n };
-        } catch (_) {}
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 16000);
+          const response = await fetch(proxy.url, {
+            signal: controller.signal,
+            headers: proxy.name.startsWith('Jina') ? { 'Accept': 'text/plain,text/html,*/*' } : undefined
+          });
+          clearTimeout(timer);
+
+          if (!response.ok) continue;
+          const content = await proxy.extract(response);
+          if (content && content.length > 200) {
+            return { content, sourceName: proxy.name };
+          }
+        } catch (err) {
+          lastError = err;
+        }
       }
-      throw new Error('所有通道皆無法取得完整頁面');
+
+      throw new Error(lastError ? '所有外部代理與渲染通道均無法取得完整頁面' : '無法取得有效網頁內容');
     }
 
-    async function _0x9a4() {
-      const u = document.getElementById('inputProductUrl').value.trim();
-      if (!u || !/^https?:\/\//i.test(u)) { _0xT('請輸入完整的 https:// 網址', 'warning'); return; }
-      const btn = document.getElementById('btnFetchUrl'); btn.disabled = true;
-      try {
-        _0xP(true, '連線產品頁面...', 10);
-        const { content, sourceName } = await _0xFetchPage(u);
-        _0xP(true, '解析高解析度圖片...', 82);
-        const urls = _0xExtract(content, u);
-        if (!urls.length) throw new Error('未找到產品圖連結');
-        await _0xLoad(urls, `已透過 ${sourceName} 擷取`);
-        _0xP(false);
-      } catch (e) {
-        _0xP(false);
-        _0xT(`自動抓取受阻：${e.message}，可改用下方貼上區。`, 'error');
-      } finally { btn.disabled = false; }
-    }
+    async function fetchProductPageImages() {
+      const rawUrl = document.getElementById('inputProductUrl').value.trim();
+      if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) {
+        showToast('請輸入完整的產品頁面網址（需包含 https://）', 'warning');
+        return;
+      }
 
-    async function _0x9a6() {
-      const raw = document.getElementById('textareaFallbackHtml').value.trim();
-      const base = document.getElementById('inputProductUrl').value.trim() || location.origin;
-      if (!raw) { _0xT('請先貼上內容', 'warning'); return; }
-      _0xP(true, '解析貼上內容...', 50);
-      try {
-        const urls = _0xExtract(raw, base);
-        if (!urls.length) { _0xT('找不到有效圖片網址', 'warning'); _0xP(false); return; }
-        await _0xLoad(urls, '已從貼上內容擷取');
-        _0xP(false);
-      } catch (e) { _0xP(false); _0xT('解析失敗：' + e.message, 'error'); }
-    }
+      const btn = document.getElementById('btnFetchUrl');
+      btn.disabled = true;
 
-    function _0xUp(raw, base) {
-      if (!raw) return null;
-      let c = String(raw).trim().replace(/\\u002F/gi,'/').replace(/\\u0026/gi,'&').replace(/&amp;/gi,'&').replace(/\\\//g,'/').replace(/^["'()]+|["'()]+$/g,'');
-      if (!c || c.startsWith('data:') || c.startsWith('blob:')) return null;
       try {
-        const ab = new URL(c, base);
-        if (ab.pathname.includes('/_next/image') && ab.searchParams.has('url')) {
-          c = new URL(decodeURIComponent(ab.searchParams.get('url')), base).href;
-        } else c = ab.href;
-        if (!/^https?:\/\//i.test(c)) return null;
-        if (c.includes('cdn.shopify.com') || c.includes('/cdn/shop/')) {
-          c = c.replace(/_(pico|icon|thumb|small|compact|medium|large|grande|master|\d+x\d*|\d*x\d+)(?=\.(jpg|jpeg|png|webp))/i,'').replace(/([?&])width=\d+/gi,'$1width=2000');
+        setFetchProgress(true, '正在連線至產品頁面...', 10);
+        const { content, sourceName } = await fetchHtmlWithProxies(rawUrl);
+
+        setFetchProgress(true, `已透過「${sourceName}」取得內容，正在解析高解析度圖片...`, 82);
+        const extractedUrls = extractHighResUrlsFromContent(content, rawUrl);
+
+        if (extractedUrls.length === 0) {
+          throw new Error(`透過「${sourceName}」讀取了頁面但未找到產品圖連結（網站可能啟用了動態載入或防爬蟲）`);
         }
-        if (/[?&](sw|sh)=\d+/i.test(c)) c = c.replace(/([?&])sw=\d+/gi,'$1sw=1500').replace(/([?&])sh=\d+/gi,'$1sh=1500');
-        if (/scene7\.com/i.test(c) && /[?&](wid|hei)=\d+/i.test(c)) c = c.replace(/([?&])wid=\d+/gi,'$1wid=1600').replace(/([?&])hei=\d+/gi,'$1hei=1600');
-        return c.replace(/-\d{2,4}x\d{2,4}(?=\.(jpg|jpeg|png|webp)$)/i,'');
-      } catch (_) { return null; }
-    }
 
-    function _0xNoise(u) {
-      const l = u.toLowerCase();
-      if (/\.(svg|gif)(\?|$)/i.test(l)) return true;
-      return ['favicon','sprite','pixel','beacon','analytics','googletagmanager','spinner','loader','placeholder','blank.gif','1x1','payment-','visa-','mastercard-','amex-','paypal','klarna','afterpay','applepay','googlepay','facebook.com/tr','doubleclick.net','bat.bing.com','hotjar'].some(p => l.includes(p));
-    }
-
-    function _0xImgLike(u) {
-      const l = u.toLowerCase();
-      return /\.(jpg|jpeg|png|webp|avif)(\?|#|$)/i.test(l) || /(\/cdn\/shop\/|\/_next\/image|scene7\.com|images\.ctfassets\.net|res\.cloudinary\.com|imgix\.net|format=(jpg|jpeg|png|webp)|w=\d+|width=\d+|sw=\d+)/i.test(l);
-    }
-
-    function _0xJsonLd(n, base, set) {
-      if (!n) return;
-      if (Array.isArray(n)) { n.forEach(i => _0xJsonLd(i, base, set)); return; }
-      if (typeof n === 'object') {
-        if (n.image) {
-          const arr = typeof n.image === 'string' ? [n.image] : Array.isArray(n.image) ? n.image : [n.image.url || n.image.contentUrl];
-          arr.forEach(x => { const u = _0xUp(typeof x === 'string' ? x : (x?.url || x?.contentUrl), base); if (u) set.add(u); });
+        await loadAndFilterImages(extractedUrls, `已透過「${sourceName}」擷取`);
+        setFetchProgress(false);
+      } catch (err) {
+        setFetchProgress(false);
+        showToast(`自動抓取受阻：${err.message}。下方已展開貼上區，可貼上原始碼或圖片網址提取。`, 'error');
+        const drawer = document.getElementById('fallbackDrawer');
+        if (drawer.classList.contains('hidden')) {
+          toggleFallbackDrawer();
         }
-        if (n['@graph']) _0xJsonLd(n['@graph'], base, set);
+      } finally {
+        btn.disabled = false;
       }
     }
 
-    function _0xExtract(content, base) {
-      const p = new Set(), g = new Set();
+    async function parseFallbackInput() {
+      const rawText = document.getElementById('textareaFallbackHtml').value.trim();
+      const baseUrl = document.getElementById('inputProductUrl').value.trim() || window.location.origin;
+
+      if (!rawText) {
+        showToast('請先貼上網頁 HTML 原始碼、Markdown 或圖片網址清單', 'warning');
+        return;
+      }
+
+      setFetchProgress(true, '正在解析貼上的內容並比對命名規則...', 50);
+      try {
+        const urls = extractHighResUrlsFromContent(rawText, baseUrl);
+
+        if (urls.length === 0) {
+          showToast('找不到有效的圖片網址，請確認貼上的內容是否包含 https:// 圖片連結或 HTML/JSON', 'warning');
+          setFetchProgress(false);
+          return;
+        }
+
+        await loadAndFilterImages(urls, '已從貼上內容擷取');
+        setFetchProgress(false);
+      } catch (err) {
+        setFetchProgress(false);
+        showToast('解析失敗：' + err.message, 'error');
+      }
+    }
+
+    function unwrapProxiedImageUrl(rawUrl, baseUrl) {
+      if (!rawUrl) return null;
+      let cleaned = String(rawUrl)
+        .trim()
+        .replace(/\\u002F/gi, '/')
+        .replace(/\\u0026/gi, '&')
+        .replace(/&amp;/gi, '&')
+        .replace(/\\\//g, '/')
+        .replace(/^["'()]+|["'()]+$/g, '');
+
+      if (!cleaned || cleaned.startsWith('data:') || cleaned.startsWith('blob:')) return null;
+
+      try {
+        const absolute = new URL(cleaned, baseUrl);
+        if (absolute.pathname.includes('/_next/image') && absolute.searchParams.has('url')) {
+          const inner = decodeURIComponent(absolute.searchParams.get('url'));
+          return new URL(inner, baseUrl).href;
+        }
+        return absolute.href;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function normalizeAndUpgradeUrl(rawUrl, baseUrl) {
+      const unwrapped = unwrapProxiedImageUrl(rawUrl, baseUrl);
+      if (!unwrapped || !/^https?:\/\//i.test(unwrapped)) return null;
+      return upgradeToHighResUrl(unwrapped);
+    }
+
+    function upgradeToHighResUrl(url) {
+      let upgraded = url;
+
+      if (upgraded.includes('cdn.shopify.com') || upgraded.includes('/cdn/shop/')) {
+        upgraded = upgraded.replace(/_(pico|icon|thumb|small|compact|medium|large|grande|master|\d+x\d*|\d*x\d+)(?=\.(jpg|jpeg|png|webp))/i, '');
+        upgraded = upgraded.replace(/([?&])width=\d+/gi, '$1width=2000');
+      }
+
+      if (/[?&](sw|sh)=\d+/i.test(upgraded)) {
+        upgraded = upgraded
+          .replace(/([?&])sw=\d+/gi, '$1sw=1500')
+          .replace(/([?&])sh=\d+/gi, '$1sh=1500');
+      }
+
+      if (/scene7\.com/i.test(upgraded) && /[?&](wid|hei)=\d+/i.test(upgraded)) {
+        upgraded = upgraded
+          .replace(/([?&])wid=\d+/gi, '$1wid=1600')
+          .replace(/([?&])hei=\d+/gi, '$1hei=1600');
+      }
+
+      upgraded = upgraded.replace(/-\d{2,4}x\d{2,4}(?=\.(jpg|jpeg|png|webp)$)/i, '');
+
+      return upgraded;
+    }
+
+    function isObviousUiNoise(url) {
+      const lower = url.toLowerCase();
+      if (lower.endsWith('.svg') || lower.endsWith('.gif') || lower.includes('.svg?') || lower.includes('.gif?')) {
+        return true;
+      }
+      const noisePatterns = [
+        'favicon', 'sprite', 'pixel', 'beacon', 'analytics', 'googletagmanager',
+        'spinner', 'loader', 'placeholder', 'blank.gif', '1x1',
+        'payment-', 'visa-', 'mastercard-', 'amex-', 'paypal', 'klarna', 'afterpay', 'applepay', 'googlepay',
+        'facebook.com/tr', 'doubleclick.net', 'bat.bing.com', 'hotjar'
+      ];
+      return noisePatterns.some(p => lower.includes(p));
+    }
+
+    function extractHighResUrlsFromContent(content, baseUrl) {
+      const priorityUrls = new Set();
+      const galleryUrls = new Set();
+
       if (/<[a-z][\s\S]*>/i.test(content)) {
-        const doc = new DOMParser().parseFromString(content, 'text/html');
-        doc.querySelectorAll('meta[property="og:image"],meta[property="og:image:secure_url"],meta[name="twitter:image"]').forEach(m => { const u = _0xUp(m.getAttribute('content'), base); if (u) p.add(u); });
-        doc.querySelectorAll('script[type="application/ld+json"]').forEach(s => { try { _0xJsonLd(JSON.parse(s.textContent), base, p); } catch (_) {} });
-        const nd = doc.querySelector('#__NEXT_DATA__');
-        if (nd?.textContent) (nd.textContent.match(/https?:(?:\\\/|\/)[^\s"'<>\\]+/gi) || []).forEach(r => { const u = _0xUp(r, base); if (u && _0xImgLike(u)) p.add(u); });
-        doc.querySelectorAll('img,source').forEach(el => {
-          ['data-zoom-image','data-large-image','data-full-image','data-hires','data-original','data-src','data-lazy-src','src'].forEach(a => { const u = _0xUp(el.getAttribute(a), base); if (u) g.add(u); });
-          const ss = el.getAttribute('srcset') || el.getAttribute('data-srcset');
-          if (ss) { const c = ss.split(',').map(x => x.trim().split(/\s+/)[0]).filter(Boolean); if (c.length) { const u = _0xUp(c[c.length - 1], base); if (u) g.add(u); } }
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(content, 'text/html');
+
+        doc.querySelectorAll('meta[property="og:image"], meta[property="og:image:secure_url"], meta[name="twitter:image"]').forEach(meta => {
+          const u = normalizeAndUpgradeUrl(meta.getAttribute('content'), baseUrl);
+          if (u) priorityUrls.add(u);
+        });
+
+        doc.querySelectorAll('script[type="application/ld+json"]').forEach(script => {
+          try {
+            const data = JSON.parse(script.textContent);
+            collectImagesFromJsonLd(data, baseUrl, priorityUrls);
+          } catch (_) {}
+        });
+
+        const nextDataScript = doc.querySelector('#__NEXT_DATA__');
+        if (nextDataScript && nextDataScript.textContent) {
+          const nextMatches = nextDataScript.textContent.match(/https?:(?:\\\/|\/)[^\s"'<>\\]+/gi) || [];
+          nextMatches.forEach(raw => {
+            const u = normalizeAndUpgradeUrl(raw, baseUrl);
+            if (u && looksLikeImageUrl(u)) priorityUrls.add(u);
+          });
+        }
+
+        doc.querySelectorAll('img, source').forEach(el => {
+          const attrs = ['data-zoom-image', 'data-large-image', 'data-full-image', 'data-hires', 'data-original', 'data-src', 'data-lazy-src', 'src'];
+          attrs.forEach(attr => {
+            const u = normalizeAndUpgradeUrl(el.getAttribute(attr), baseUrl);
+            if (u) galleryUrls.add(u);
+          });
+
+          const srcset = el.getAttribute('srcset') || el.getAttribute('data-srcset');
+          if (srcset) {
+            const candidates = srcset.split(',')
+              .map(item => item.trim().split(/\s+/)[0])
+              .filter(Boolean);
+            if (candidates.length > 0) {
+              const best = normalizeAndUpgradeUrl(candidates[candidates.length - 1], baseUrl);
+              if (best) galleryUrls.add(best);
+            }
+          }
         });
       }
-      (content.match(/!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/gi) || []).forEach(md => { const m = md.match(/\((https?:\/\/[^\s)]+)\)/i); const u = _0xUp(m?.[1], base); if (u) p.add(u); });
-      (content.match(/https?:(?:\\\/|\/)[^\s"'<>\\)\]]+/gi) || []).forEach(r => { const u = _0xUp(r, base); if (u && _0xImgLike(u)) g.add(u); });
-      return Array.from(new Set([...p, ...g])).filter(u => !_0xNoise(u));
+
+      const mdImageMatches = content.match(/!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/gi) || [];
+      mdImageMatches.forEach(md => {
+        const m = md.match(/\((https?:\/\/[^\s)]+)\)/i);
+        if (m && m[1]) {
+          const u = normalizeAndUpgradeUrl(m[1], baseUrl);
+          if (u) priorityUrls.add(u);
+        }
+      });
+
+      const allUrlMatches = content.match(/https?:(?:\\\/|\/)[^\s"'<>\\)\]]+/gi) || [];
+      allUrlMatches.forEach(raw => {
+        const u = normalizeAndUpgradeUrl(raw, baseUrl);
+        if (u && looksLikeImageUrl(u)) {
+          galleryUrls.add(u);
+        }
+      });
+
+      const combined = Array.from(new Set([...priorityUrls, ...galleryUrls]));
+      return combined.filter(url => !isObviousUiNoise(url));
     }
 
-    function _0xChk(url) {
-      return new Promise(res => {
-        const img = new Image(), tm = setTimeout(() => { img.src = ''; res({ valid: false, url, width: 0, height: 0 }); }, 9000);
-        img.onload = () => { clearTimeout(tm); res({ valid: true, url, width: img.naturalWidth || 0, height: img.naturalHeight || 0 }); };
-        img.onerror = () => { clearTimeout(tm); res({ valid: false, url, width: 0, height: 0 }); };
+    function looksLikeImageUrl(url) {
+      const lower = url.toLowerCase();
+      if (/\.(jpg|jpeg|png|webp|avif)(\?|#|$)/i.test(lower)) return true;
+      if (/(\/cdn\/shop\/|\/_next\/image|scene7\.com|images\.ctfassets\.net|res\.cloudinary\.com|imgix\.net|format=(jpg|jpeg|png|webp)|w=\d+|width=\d+|sw=\d+)/i.test(lower)) {
+        return true;
+      }
+      return false;
+    }
+
+    function collectImagesFromJsonLd(node, baseUrl, targetSet) {
+      if (!node) return;
+      if (Array.isArray(node)) {
+        node.forEach(item => collectImagesFromJsonLd(item, baseUrl, targetSet));
+        return;
+      }
+      if (typeof node === 'object') {
+        if (node.image) {
+          if (typeof node.image === 'string') {
+            const u = normalizeAndUpgradeUrl(node.image, baseUrl);
+            if (u) targetSet.add(u);
+          } else if (Array.isArray(node.image)) {
+            node.image.forEach(imgItem => {
+              const raw = typeof imgItem === 'string' ? imgItem : (imgItem && (imgItem.url || imgItem.contentUrl));
+              const u = normalizeAndUpgradeUrl(raw, baseUrl);
+              if (u) targetSet.add(u);
+            });
+          } else if (typeof node.image === 'object') {
+            const raw = node.image.url || node.image.contentUrl;
+            const u = normalizeAndUpgradeUrl(raw, baseUrl);
+            if (u) targetSet.add(u);
+          }
+        }
+        if (node['@graph']) {
+          collectImagesFromJsonLd(node['@graph'], baseUrl, targetSet);
+        }
+      }
+    }
+
+    // 第一步完成後，立即把有效圖片的 Blob 抓進暫存，打包 ZIP 時不再重抓
+    async function loadAndFilterImages(urls, prefixLabel = '抓取完成') {
+      setFetchProgress(true, `正在驗證 ${urls.length} 張圖片解析度...`, 86);
+
+      const sliceUrls = urls.slice(0, 80);
+      const checks = sliceUrls.map(url => checkImageResolution(url));
+      const results = await Promise.all(checks);
+
+      const dedupMap = new Map();
+      results.forEach(info => {
+        if (!info.valid) return;
+        const basePath = info.url.split('?')[0];
+        const existing = dedupMap.get(basePath);
+        if (!existing || (info.width * info.height > existing.width * existing.height)) {
+          dedupMap.set(basePath, info);
+        }
+      });
+
+      const validItems = Array.from(dedupMap.values());
+      if (validItems.length === 0) {
+        showToast('無法載入有效圖片，請確認網址或改用貼上原始碼／圖片網址模式', 'warning');
+        return;
+      }
+
+      imageItems = validItems.map((info, idx) => {
+        const isSmall = (info.width > 0 && info.height > 0) && (info.width < 300 || info.height < 300);
+        return {
+          id: `img_${Date.now()}_${idx}`,
+          url: info.url,
+          width: info.width,
+          height: info.height,
+          ext: extractExtension(info.url),
+          selected: !isSmall,
+          isSmall,
+          cachedRawBlob: null,
+          cachedConvertedBlob: null,
+          cachedConvertedFormat: null,
+          cacheMiss: false
+        };
+      });
+
+      renderAll();
+
+      const targetCacheItems = imageItems.filter(i => !i.isSmall);
+      if (targetCacheItems.length > 0) {
+        let doneCount = 0;
+        setFetchProgress(true, `正在將圖片存入暫存（0/${targetCacheItems.length}）...`, 90);
+
+        await Promise.all(targetCacheItems.map(async (item) => {
+          await tryPopulateBlobCache(item);
+          doneCount++;
+          const pct = 90 + Math.round((doneCount / targetCacheItems.length) * 10);
+          setFetchProgress(true, `正在將圖片存入暫存（${doneCount}/${targetCacheItems.length}）...`, pct);
+        }));
+
+        renderAll();
+      }
+
+      const highResCount = imageItems.filter(i => !i.isSmall).length;
+      const cachedCount = imageItems.filter(i => !i.isSmall && i.cachedRawBlob).length;
+      showToast(`${prefixLabel}！共 ${highResCount} 張高解析度圖，已暫存 ${cachedCount} 張`, 'success');
+    }
+
+    function checkImageResolution(url) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        const timer = setTimeout(() => {
+          img.src = '';
+          resolve({ valid: false, url, width: 0, height: 0 });
+        }, 9000);
+
+        img.onload = () => {
+          clearTimeout(timer);
+          resolve({
+            valid: true,
+            url,
+            width: img.naturalWidth || 0,
+            height: img.naturalHeight || 0
+          });
+        };
+        img.onerror = () => {
+          clearTimeout(timer);
+          resolve({ valid: false, url, width: 0, height: 0 });
+        };
         img.src = url;
       });
     }
 
-    function _0xExt(u) {
-      const m = u.split('?')[0].split('#')[0].match(/\.([a-zA-Z0-9]{2,5})$/);
-      const e = m ? m[1].toLowerCase() : 'jpg';
-      return e === 'jpeg' ? 'jpg' : (['jpg','png','webp'].includes(e) ? e : 'jpg');
-    }
-
-    function _0xName(idx, ext) {
-      const prod = (document.getElementById('inputProductName').value.trim() || 'Product').replace(/[\\/:*?"<>|]/g, '-');
-      const col = (document.getElementById('inputColor').value.trim() || 'Color').replace(/[\\/:*?"<>|]/g, '-');
-      const st = parseInt(document.getElementById('inputStartIndex').value, 10) || 1;
-      const fmt = document.getElementById('selectOutputFormat').value;
-      return `${prod}-${col}-${String(st + idx).padStart(2,'0')}.${fmt === 'original' ? ext : fmt}`;
-    }
-
-    async function _0xLoad(urls, label) {
-      _0xP(true, `驗證 ${urls.length} 張解析度...`, 86);
-      const res = await Promise.all(urls.slice(0, 80).map(_0xChk));
-      const map = new Map();
-      res.forEach(x => { if (!x.valid) return; const k = x.url.split('?')[0]; const e = map.get(k); if (!e || x.width*x.height > e.width*e.height) map.set(k, x); });
-      const arr = Array.from(map.values());
-      if (!arr.length) { _0xT('無法載入有效圖片', 'warning'); return; }
-      _0xL = arr.map((x, i) => {
-        const sm = x.width > 0 && x.height > 0 && (x.width < 300 || x.height < 300);
-        return { id: `i_${Date.now()}_${i}`, url: x.url, width: x.width, height: x.height, ext: _0xExt(x.url), selected: !sm, isSmall: sm, cachedRawBlob: null, cachedConvertedBlob: null, cachedConvertedFormat: null, cacheMiss: false };
-      });
-      _0x9a7();
-      const hi = _0xL.filter(x => !x.isSmall);
-      if (hi.length) {
-        let d = 0;
-        await Promise.all(hi.map(async it => { await _0xCache(it); d++; _0xP(true, `暫存中 (${d}/${hi.length})...`, 90 + Math.round((d/hi.length)*10)); }));
-        _0x9a7();
+    function extractExtension(url) {
+      const clean = url.split('?')[0].split('#')[0];
+      const match = clean.match(/\.([a-zA-Z0-9]{2,5})$/);
+      if (match) {
+        const ext = match[1].toLowerCase();
+        if (ext === 'jpeg') return 'jpg';
+        if (['jpg', 'png', 'webp'].includes(ext)) return ext;
       }
-      _0xT(`${label}！共 ${hi.length} 張高畫質圖，已暫存 ${hi.filter(x => x.cachedRawBlob).length} 張`, 'success');
+      return 'jpg';
     }
 
-    async function _0xCache(it) {
-      if (it.cachedRawBlob) { it.cacheMiss = false; return it.cachedRawBlob; }
-      try {
-        const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 8000);
-        const r = await fetch(it.url, { signal: ac.signal }); clearTimeout(tm);
-        if (r.ok) { const b = await r.blob(); if (b && b.size > 1000 && (!b.type || b.type.startsWith('image/'))) { it.cachedRawBlob = b; it.cacheMiss = false; return b; } }
-      } catch (_) {}
-      try {
-        const b = await new Promise((ok, bad) => {
-          const im = new Image(); im.crossOrigin = 'anonymous';
-          const tm = setTimeout(() => { im.src = ''; bad(new Error('timeout')); }, 8000);
-          im.onload = () => {
-            clearTimeout(tm);
-            const cv = document.createElement('canvas'); cv.width = im.naturalWidth || it.width || 1200; cv.height = im.naturalHeight || it.height || 1200;
-            cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
-            cv.toBlob(z => z && z.size > 500 ? ok(z) : bad(new Error('empty')), im.src.toLowerCase().includes('.png') ? 'image/png' : 'image/jpeg', 0.92);
-          };
-          im.onerror = () => { clearTimeout(tm); bad(new Error('cors')); };
-          im.src = it.url;
-        });
-        it.cachedRawBlob = b; it.cacheMiss = false; return b;
-      } catch (_) {}
-      const enc = encodeURIComponent(it.url);
-      for (const p of [_0xD(_0xS[3])+enc, _0xD(_0xS[1])+enc, _0xD(_0xS[4])+enc]) {
-        try {
-          const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 9000);
-          const r = await fetch(p, { signal: ac.signal }); clearTimeout(tm);
-          if (r.ok) { const b = await r.blob(); if (b && b.size > 1000 && (!b.type || b.type.startsWith('image/'))) { it.cachedRawBlob = b; it.cacheMiss = false; return b; } }
-        } catch (_) {}
+    function generateNewFilename(selectedSeqIndex, originalExt) {
+      const product = (document.getElementById('inputProductName').value.trim() || 'Product').replace(/[\\/:*?"<>|]/g, '-');
+      const color = (document.getElementById('inputColor').value.trim() || 'Color').replace(/[\\/:*?"<>|]/g, '-');
+      const startNum = parseInt(document.getElementById('inputStartIndex').value, 10) || 1;
+      const format = document.getElementById('selectOutputFormat').value;
+
+      const seqStr = String(startNum + selectedSeqIndex).padStart(2, '0');
+      const finalExt = format === 'original' ? originalExt : format;
+
+      return `${product}-${color}-${seqStr}.${finalExt}`;
+    }
+
+    function getVisibleItems() {
+      const showSmall = document.getElementById('chkShowSmallImages').checked;
+      return showSmall ? imageItems : imageItems.filter(item => !item.isSmall);
+    }
+
+    function getActiveSelectedItems() {
+      return getVisibleItems().filter(item => item.selected);
+    }
+
+    function renderAll() {
+      const visibleItems = getVisibleItems();
+      const activeSelected = getActiveSelectedItems();
+      const cachedCount = visibleItems.filter(i => Boolean(i.cachedRawBlob)).length;
+
+      const sampleExt = activeSelected.length > 0 ? activeSelected[0].ext : 'jpg';
+      document.getElementById('livePatternPreview').textContent = generateNewFilename(0, sampleExt);
+
+      document.getElementById('zipCount').textContent = activeSelected.length;
+      document.getElementById('selectedCountBadge').textContent = activeSelected.length;
+      document.getElementById('cachedCountBadge').textContent = cachedCount;
+      document.getElementById('detectedTotalBadge').textContent = visibleItems.length;
+
+      const hasSelected = activeSelected.length > 0;
+      document.getElementById('btnDownloadZip').disabled = !hasSelected;
+      document.getElementById('btnCopyUrls').disabled = !hasSelected;
+      document.getElementById('btnCopyNames').disabled = !hasSelected;
+
+      const workspace = document.getElementById('workspaceSection');
+      const emptyState = document.getElementById('emptyState');
+
+      if (imageItems.length === 0) {
+        workspace.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+        return;
       }
-      it.cacheMiss = true; return null;
+
+      workspace.classList.remove('hidden');
+      emptyState.classList.add('hidden');
+
+      renderThumbnailGrid(visibleItems, activeSelected);
+      renderPreviewTable(activeSelected);
     }
 
-    async function _0xConv(it, raw, fmt) {
-      if (fmt === 'original') return raw;
-      if (it.cachedConvertedBlob && it.cachedConvertedFormat === fmt) return it.cachedConvertedBlob;
-      const u = URL.createObjectURL(raw);
-      try {
-        const out = await new Promise((ok, bad) => {
-          const im = new Image();
-          im.onload = () => {
-            const cv = document.createElement('canvas'); cv.width = im.naturalWidth || it.width || 1200; cv.height = im.naturalHeight || it.height || 1200;
-            const cx = cv.getContext('2d');
-            if (fmt === 'jpg') { cx.fillStyle = '#FFFFFF'; cx.fillRect(0, 0, cv.width, cv.height); }
-            cx.drawImage(im, 0, 0, cv.width, cv.height);
-            cv.toBlob(z => z ? ok(z) : bad(new Error('conv')), fmt === 'webp' ? 'image/webp' : 'image/jpeg', 0.92);
-          };
-          im.onerror = () => bad(new Error('dec'));
-          im.src = u;
-        });
-        it.cachedConvertedBlob = out; it.cachedConvertedFormat = fmt; return out;
-      } finally { URL.revokeObjectURL(u); }
-    }
+    function renderThumbnailGrid(visibleItems, activeSelected) {
+      const grid = document.getElementById('thumbnailGrid');
+      grid.innerHTML = '';
 
-    const _0xVis = () => document.getElementById('chkShowSmallImages').checked ? _0xL : _0xL.filter(x => !x.isSmall);
-    const _0xSel = () => _0xVis().filter(x => x.selected);
+      if (visibleItems.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full py-8 text-center text-xs text-zinc-400">
+            目前所有偵測到的圖片皆小於 300px。可勾選上方「顯示小圖 (&lt;300px)」檢視。
+          </div>
+        `;
+        return;
+      }
 
-    function _0x9a7() {
-      const vis = _0xVis(), sel = _0xSel();
-      document.getElementById('livePatternPreview').textContent = _0xName(0, sel[0]?.ext || 'jpg');
-      document.getElementById('zipCount').textContent = sel.length;
-      document.getElementById('selectedCountBadge').textContent = sel.length;
-      document.getElementById('cachedCountBadge').textContent = vis.filter(x => !!x.cachedRawBlob).length;
-      document.getElementById('detectedTotalBadge').textContent = vis.length;
-      document.getElementById('btnDownloadZip').disabled = !sel.length;
-      document.getElementById('btnCopyUrls').disabled = !sel.length;
-      document.getElementById('btnCopyNames').disabled = !sel.length;
-      document.getElementById('workspaceSection').classList.toggle('hidden', !_0xL.length);
-      document.getElementById('emptyState').classList.toggle('hidden', !!_0xL.length);
+      const startNum = parseInt(document.getElementById('inputStartIndex').value, 10) || 1;
 
-      const grid = document.getElementById('thumbnailGrid'); grid.innerHTML = '';
-      const st = parseInt(document.getElementById('inputStartIndex').value, 10) || 1;
-      vis.forEach((it, vi) => {
-        const si = sel.findIndex(s => s.id === it.id), isS = si !== -1;
-        const nm = isS ? _0xName(si, it.ext) : '（未勾選）';
+      visibleItems.forEach((item, visibleIdx) => {
+        const selectedOrderIdx = activeSelected.findIndex(s => s.id === item.id);
+        const isSelected = selectedOrderIdx !== -1;
+        const newName = isSelected ? generateNewFilename(selectedOrderIdx, item.ext) : '（未勾選）';
+        const badgeText = isSelected ? `#${String(startNum + selectedOrderIdx).padStart(2, '0')}` : '未選取';
+
         const card = document.createElement('div');
-        card.className = `group relative rounded-xl border transition flex flex-col overflow-hidden cursor-move ${isS ? 'bg-white border-emerald-500 shadow-sm' : 'bg-slate-50 border-slate-200 opacity-65'}`;
+        card.className = `group relative rounded-lg border transition flex flex-col overflow-hidden cursor-move ${
+          item.cacheMiss && isSelected
+            ? 'bg-amber-950/25 border-amber-700/70'
+            : isSelected
+              ? 'bg-zinc-900 border-zinc-500 ring-1 ring-zinc-400/30'
+              : 'bg-zinc-950 border-zinc-800 opacity-65 hover:opacity-95'
+        }`;
         card.draggable = true;
-        card.addEventListener('dragstart', () => { _0xG = it.id; card.classList.add('card-dragging'); });
-        card.addEventListener('dragend', () => { card.classList.remove('card-dragging'); _0xG = null; });
-        card.addEventListener('dragover', e => e.preventDefault());
-        card.addEventListener('drop', e => {
+
+        card.addEventListener('dragstart', (e) => {
+          draggedId = item.id;
+          card.classList.add('card-dragging');
+          e.dataTransfer.effectAllowed = 'move';
+        });
+        card.addEventListener('dragend', () => {
+          card.classList.remove('card-dragging');
+          draggedId = null;
+        });
+        card.addEventListener('dragover', (e) => {
           e.preventDefault();
-          if (_0xG && _0xG !== it.id) {
-            const f = _0xL.findIndex(z => z.id === _0xG), t = _0xL.findIndex(z => z.id === it.id);
-            if (f !== -1 && t !== -1) { const [m] = _0xL.splice(f, 1); _0xL.splice(t, 0, m); _0x9a7(); }
+          e.dataTransfer.dropEffect = 'move';
+        });
+        card.addEventListener('drop', (e) => {
+          e.preventDefault();
+          if (draggedId && draggedId !== item.id) {
+            const fromIdx = imageItems.findIndex(i => i.id === draggedId);
+            const toIdx = imageItems.findIndex(i => i.id === item.id);
+            if (fromIdx !== -1 && toIdx !== -1) {
+              const moved = imageItems.splice(fromIdx, 1)[0];
+              imageItems.splice(toIdx, 0, moved);
+              renderAll();
+            }
           }
         });
+
+        const dimLabel = (item.width && item.height) ? `${item.width} × ${item.height}` : '未知尺寸';
+
         card.innerHTML = `
-          <div class="relative aspect-square bg-white flex items-center justify-center overflow-hidden border-b border-slate-100">
-            <img src="${it.url}" alt="${nm}" class="w-full h-full object-contain p-2.5" />
-            <label class="absolute top-2 left-2 inline-flex items-center gap-1.5 px-2 py-1 rounded-lg shadow-sm cursor-pointer ${isS ? 'bg-emerald-600 text-white' : 'bg-white text-slate-700 border border-slate-300'}">
-              <input type="checkbox" ${isS ? 'checked' : ''} onchange="_0xTog('${it.id}')" class="rounded w-3.5 h-3.5" />
-              <span class="text-xs font-bold font-mono">${isS ? '#' + String(st + si).padStart(2,'0') : '未選取'}</span>
+          <div class="relative aspect-square bg-zinc-950 flex items-center justify-center overflow-hidden border-b border-zinc-800/80">
+            <img src="${item.url}" alt="${newName}" class="w-full h-full object-contain p-2.5"
+              onerror="this.src='https://placehold.co/300x300/18181b/a1a1aa?text=Image'" />
+
+            <label class="absolute top-2 left-2 inline-flex items-center gap-1.5 px-2 py-1 rounded-md shadow-sm cursor-pointer select-none ${
+              isSelected ? 'bg-zinc-100 text-zinc-950' : 'bg-zinc-900/95 text-zinc-300 border border-zinc-700'
+            }">
+              <input type="checkbox" ${isSelected ? 'checked' : ''} onchange="toggleItemSelect('${item.id}')"
+                class="rounded border-zinc-600 text-zinc-950 focus:ring-0 w-3.5 h-3.5 cursor-pointer" />
+              <span class="text-xs font-bold font-mono">${badgeText}</span>
             </label>
-            <span class="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-slate-900/75 text-white text-[10px] font-mono">${it.width && it.height ? `${it.width}×${it.height}` : '-'}</span>
+
+            ${item.cachedRawBlob ? `
+              <span class="absolute top-2 right-2 px-1.5 py-0.5 rounded border border-zinc-700 bg-zinc-900/90 text-zinc-200 text-[10px] font-mono">
+                已暫存
+              </span>
+            ` : item.cacheMiss ? `
+              <span class="absolute top-2 right-2 px-1.5 py-0.5 rounded border border-amber-700/70 bg-amber-950/90 text-amber-200 text-[10px] font-semibold">
+                需另存
+              </span>
+            ` : ''}
+
+            <span class="absolute bottom-2 right-2 px-1.5 py-0.5 rounded border border-zinc-800 bg-zinc-950/90 text-zinc-300 text-[10px] font-mono">
+              ${dimLabel}
+            </span>
           </div>
+
           <div class="p-2.5 flex-1 flex flex-col justify-between gap-2">
-            <p class="text-xs font-semibold break-all ${isS ? 'text-slate-800' : 'text-slate-400'}">${nm}</p>
-            <div class="flex items-center justify-between pt-1.5 border-t border-slate-100">
-              <button type="button" onclick="_0xMv('${it.id}',-1)" ${vi===0?'disabled':''} class="px-2 py-1 rounded bg-slate-100 text-xs disabled:opacity-30">← 前移</button>
-              <button type="button" onclick="_0xMv('${it.id}',1)" ${vi===vis.length-1?'disabled':''} class="px-2 py-1 rounded bg-slate-100 text-xs disabled:opacity-30">後移 →</button>
+            <p class="text-xs font-semibold break-all leading-snug ${isSelected ? 'text-zinc-100' : 'text-zinc-500'}" title="${newName}">
+              ${newName}
+            </p>
+
+            <div class="flex items-center justify-between pt-1.5 border-t border-zinc-800/80">
+              <button type="button" onclick="moveItemById('${item.id}', -1)" ${visibleIdx === 0 ? 'disabled' : ''}
+                class="px-2 py-1 rounded border border-zinc-800 bg-zinc-950 hover:bg-zinc-800 text-xs text-zinc-300 disabled:opacity-30 transition">
+                ← 前移
+              </button>
+              <button type="button" onclick="moveItemById('${item.id}', 1)" ${visibleIdx === visibleItems.length - 1 ? 'disabled' : ''}
+                class="px-2 py-1 rounded border border-zinc-800 bg-zinc-950 hover:bg-zinc-800 text-xs text-zinc-300 disabled:opacity-30 transition">
+                後移 →
+              </button>
             </div>
-          </div>`;
+          </div>
+        `;
+
         grid.appendChild(card);
       });
+    }
 
-      const tb = document.getElementById('previewTableBody'); tb.innerHTML = '';
-      sel.forEach((it, idx) => {
+    function renderPreviewTable(activeSelected) {
+      const tbody = document.getElementById('previewTableBody');
+      tbody.innerHTML = '';
+
+      if (activeSelected.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-6 text-center text-xs text-zinc-500">尚未勾選任何圖片，請在上方畫廊勾選要下載的產品圖片。</td>
+          </tr>
+        `;
+        return;
+      }
+
+      const startNum = parseInt(document.getElementById('inputStartIndex').value, 10) || 1;
+
+      activeSelected.forEach((item, seqIdx) => {
+        const badgeStr = String(startNum + seqIdx).padStart(2, '0');
+        const newName = generateNewFilename(seqIdx, item.ext);
+        const dimLabel = (item.width && item.height) ? `${item.width} × ${item.height}` : '-';
+
         const tr = document.createElement('tr');
+        tr.className = 'hover:bg-zinc-900/70 transition';
         tr.innerHTML = `
-          <td class="py-3 px-4 font-mono font-bold text-emerald-700">${String(st + idx).padStart(2,'0')}</td>
-          <td class="py-2 px-4"><img src="${it.url}" class="w-12 h-12 rounded-lg object-contain border border-slate-200 p-0.5" /></td>
-          <td class="py-3 px-4 font-mono text-xs text-slate-600">${it.width && it.height ? `${it.width}×${it.height}` : '-'}</td>
-          <td class="py-3 px-4 text-slate-500 max-w-xs truncate font-mono text-xs">${it.url}</td>
-          <td class="py-3 px-4 font-semibold text-slate-900 font-mono text-xs sm:text-sm">${_0xName(idx, it.ext)}</td>
-          <td class="py-3 px-4 text-right"><button type="button" onclick="_0xDlOne('${it.id}',${idx})" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-50 hover:bg-emerald-100 text-emerald-700">下載單張</button></td>`;
-        tb.appendChild(tr);
+          <td class="py-3 px-4 font-mono font-bold text-zinc-200">${badgeStr}</td>
+          <td class="py-2 px-4">
+            <img src="${item.url}" alt="${newName}" class="w-12 h-12 rounded-md object-contain bg-zinc-950 border border-zinc-800 p-0.5"
+              onerror="this.src='https://placehold.co/100x100/18181b/a1a1aa?text=Img'" />
+          </td>
+          <td class="py-3 px-4 font-mono text-xs text-zinc-400">${dimLabel}</td>
+          <td class="py-3 px-4 text-zinc-400 max-w-xs truncate font-mono text-xs" title="${item.url}">
+            <a href="${item.url}" target="_blank" rel="noopener" class="hover:text-zinc-100 underline decoration-zinc-700">${item.url}</a>
+          </td>
+          <td class="py-3 px-4 font-semibold text-zinc-100 font-mono text-xs sm:text-sm">${newName}</td>
+          <td class="py-3 px-4 text-right">
+            <button type="button" onclick="downloadSingleById('${item.id}', ${seqIdx})"
+              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-xs font-medium border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-100 transition">
+              下載單張
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
       });
     }
 
-    async function _0xTog(id) {
-      const it = _0xL.find(x => x.id === id); if (!it) return;
-      it.selected = !it.selected; _0x9a7();
-      if (it.selected && !it.cachedRawBlob && !it.cacheMiss) { await _0xCache(it); _0x9a7(); }
-    }
-    async function _0x9a8(s) {
-      const ids = new Set(_0xVis().map(x => x.id));
-      _0xL.forEach(x => { if (ids.has(x.id)) x.selected = s; });
-      _0x9a7();
-      if (s) {
-        const u = _0xSel().filter(x => !x.cachedRawBlob && !x.cacheMiss);
-        if (u.length) { await Promise.all(u.map(_0xCache)); _0x9a7(); }
+    async function toggleItemSelect(id) {
+      const target = imageItems.find(i => i.id === id);
+      if (!target) return;
+      target.selected = !target.selected;
+      renderAll();
+
+      if (target.selected && !target.cachedRawBlob && !target.cacheMiss) {
+        await tryPopulateBlobCache(target);
+        renderAll();
       }
     }
-    function _0xMv(id, d) {
-      const vis = _0xVis(), vi = vis.findIndex(x => x.id === id), ti = vi + d;
-      if (vi === -1 || ti < 0 || ti >= vis.length) return;
-      const f = _0xL.findIndex(x => x.id === id), t = _0xL.findIndex(x => x.id === vis[ti].id);
-      const [m] = _0xL.splice(f, 1); _0xL.splice(t, 0, m); _0x9a7();
-    }
-    function _0x9a9() { _0xL = []; _0x9a7(); _0xT('已清空圖片列表', 'info'); }
-    function _0xCp(txt, msg) {
-      const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); _0xT(msg, 'success'); } catch (_) { _0xT('複製失敗', 'error'); }
-      finally { document.body.removeChild(ta); }
-    }
-    function _0x9a1() { const s = _0xSel(); if (s.length) _0xCp(s.map(x => x.url).join('\n'), `已複製 ${s.length} 個圖片網址`); }
-    function _0x9a2() { const s = _0xSel(); if (s.length) _0xCp(s.map((x, i) => _0xName(i, x.ext)).join('\n'), `已複製 ${s.length} 個新檔名`); }
 
-    async function _0xDlOne(id, seq) {
-      const it = _0xL.find(x => x.id === id); if (!it) return;
-      const nm = _0xName(seq, it.ext), fmt = document.getElementById('selectOutputFormat').value;
+    async function toggleSelectAll(selectState) {
+      const visibleIds = new Set(getVisibleItems().map(i => i.id));
+      imageItems.forEach(item => {
+        if (visibleIds.has(item.id)) {
+          item.selected = selectState;
+        }
+      });
+      renderAll();
+
+      if (selectState) {
+        const uncached = getActiveSelectedItems().filter(i => !i.cachedRawBlob && !i.cacheMiss);
+        if (uncached.length > 0) {
+          await Promise.all(uncached.map(i => tryPopulateBlobCache(i)));
+          renderAll();
+        }
+      }
+    }
+
+    function moveItemById(id, delta) {
+      const visibleItems = getVisibleItems();
+      const vIdx = visibleItems.findIndex(i => i.id === id);
+      const targetVIdx = vIdx + delta;
+      if (vIdx === -1 || targetVIdx < 0 || targetVIdx >= visibleItems.length) return;
+
+      const targetId = visibleItems[targetVIdx].id;
+      const fromIdx = imageItems.findIndex(i => i.id === id);
+      const toIdx = imageItems.findIndex(i => i.id === targetId);
+
+      const moved = imageItems.splice(fromIdx, 1)[0];
+      imageItems.splice(toIdx, 0, moved);
+      renderAll();
+    }
+
+    function clearAllImages() {
+      imageItems = [];
+      renderAll();
+      showToast('已清空圖片列表', 'info');
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+
       try {
-        const raw = await _0xCache(it); if (!raw) throw new Error('no blob');
-        saveAs(await _0xConv(it, raw, fmt), nm); _0x9a7(); _0xT(`已完成下載：${nm}`, 'success');
-      } catch (_) { _0x9a7(); window.open(it.url, '_blank'); _0xT(`已開啟原圖分頁，請另存為「${nm}」`, 'warning'); }
+        document.execCommand('copy');
+        showToast(successMsg, 'success');
+      } catch (_) {
+        showToast('複製失敗，請手動選取複製', 'error');
+      } finally {
+        document.body.removeChild(textarea);
+      }
     }
 
-    async function _0x9a3() {
-      const sel = _0xSel(); if (!sel.length) return;
-      const btn = document.getElementById('btnDownloadZip'); btn.disabled = true;
-      _0xP(true, `組裝 ${sel.length} 張圖片...`, 25);
+    function copyImageUrls() {
+      const active = getActiveSelectedItems();
+      if (active.length === 0) return;
+      const text = active.map(i => i.url).join('\n');
+      copyTextToClipboard(text, `已複製 ${active.length} 個高清圖片網址（可直接貼入 Shopify CSV）`);
+    }
+
+    function copyFilenameList() {
+      const active = getActiveSelectedItems();
+      if (active.length === 0) return;
+      const text = active.map((item, idx) => generateNewFilename(idx, item.ext)).join('\n');
+      copyTextToClipboard(text, `已複製 ${active.length} 個標準化新檔名`);
+    }
+
+    async function fetchWithTimeout(url, timeoutMs = 8000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function loadImageViaCorsCanvas(url, fallbackW = 1200, fallbackH = 1200) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        const timer = setTimeout(() => {
+          img.src = '';
+          reject(new Error('Canvas 載入逾時'));
+        }, 8000);
+
+        img.onload = () => {
+          clearTimeout(timer);
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.naturalWidth || fallbackW;
+            canvas.height = img.naturalHeight || fallbackH;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const mime = img.src.toLowerCase().includes('.png') ? 'image/png' : 'image/jpeg';
+
+            canvas.toBlob((blob) => {
+              if (blob && blob.size > 500) resolve(blob);
+              else reject(new Error('Canvas 匯出空白'));
+            }, mime, 0.92);
+          } catch (err) {
+            reject(err);
+          }
+        };
+
+        img.onerror = () => {
+          clearTimeout(timer);
+          reject(new Error('Canvas 跨網域載入失敗'));
+        };
+
+        img.src = url;
+      });
+    }
+
+    // 嘗試抓出圖片原始 Blob 存入暫存
+    async function tryPopulateBlobCache(item) {
+      if (item.cachedRawBlob) {
+        item.cacheMiss = false;
+        return item.cachedRawBlob;
+      }
+
+      // 1. 直接 fetch 原圖
+      try {
+        const resp = await fetchWithTimeout(item.url, 8000);
+        if (resp.ok) {
+          const blob = await resp.blob();
+          if (blob && blob.size > 1000 && (!blob.type || blob.type.startsWith('image/'))) {
+            item.cachedRawBlob = blob;
+            item.cachedConvertedBlob = null;
+            item.cacheMiss = false;
+            return blob;
+          }
+        }
+      } catch (_) {}
+
+      // 2. Canvas 跨網域擷取
+      try {
+        const canvasBlob = await loadImageViaCorsCanvas(item.url, item.width || 1200, item.height || 1200);
+        item.cachedRawBlob = canvasBlob;
+        item.cachedConvertedBlob = null;
+        item.cacheMiss = false;
+        return canvasBlob;
+      } catch (_) {}
+
+      // 3. 代理備援
+      const encoded = encodeURIComponent(item.url);
+      const proxyCandidates = [
+        `https://corsproxy.io/?url=${encoded}`,
+        `https://api.allorigins.win/raw?url=${encoded}`,
+        `https://api.codetabs.com/v1/proxy?quest=${encoded}`
+      ];
+
+      for (const candidateUrl of proxyCandidates) {
+        try {
+          const resp = await fetchWithTimeout(candidateUrl, 9000);
+          if (resp.ok) {
+            const blob = await resp.blob();
+            if (blob && blob.size > 1000 && (!blob.type || blob.type.startsWith('image/'))) {
+              item.cachedRawBlob = blob;
+              item.cachedConvertedBlob = null;
+              item.cacheMiss = false;
+              return blob;
+            }
+          }
+        } catch (_) {}
+      }
+
+      item.cacheMiss = true;
+      return null;
+    }
+
+    async function convertBlobFormat(item, rawBlob, targetFormat) {
+      if (targetFormat === 'original') {
+        return rawBlob;
+      }
+
+      if (item.cachedConvertedBlob && item.cachedConvertedFormat === targetFormat) {
+        return item.cachedConvertedBlob;
+      }
+
+      const objectUrl = URL.createObjectURL(rawBlob);
+      try {
+        const converted = await new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.naturalWidth || item.width || 1200;
+            canvas.height = img.naturalHeight || item.height || 1200;
+            const ctx = canvas.getContext('2d');
+
+            if (targetFormat === 'jpg') {
+              ctx.fillStyle = '#FFFFFF';
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const mime = targetFormat === 'webp' ? 'image/webp' : 'image/jpeg';
+
+            canvas.toBlob((convertedBlob) => {
+              if (convertedBlob) resolve(convertedBlob);
+              else reject(new Error('圖片格式轉換失敗'));
+            }, mime, 0.92);
+          };
+          img.onerror = () => reject(new Error('無法解碼圖片'));
+          img.src = objectUrl;
+        });
+
+        item.cachedConvertedBlob = converted;
+        item.cachedConvertedFormat = targetFormat;
+        return converted;
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
+    }
+
+    // 單張下載：若未暫存則補抓一次，仍失敗則開原圖分頁
+    async function downloadSingleById(id, seqIdx) {
+      const item = imageItems.find(i => i.id === id);
+      if (!item) return;
+
+      const filename = generateNewFilename(seqIdx, item.ext);
+      const targetFormat = document.getElementById('selectOutputFormat').value;
+
+      try {
+        const rawBlob = await tryPopulateBlobCache(item);
+        if (!rawBlob) throw new Error('無法取得影像資料');
+        const finalBlob = await convertBlobFormat(item, rawBlob, targetFormat);
+        saveAs(finalBlob, filename);
+        renderAll();
+        showToast(`已完成下載：${filename}`, 'success');
+      } catch (_) {
+        renderAll();
+        window.open(item.url, '_blank');
+        showToast(`該圖片受跨網域限制，已開啟原圖分頁，請按右鍵另存為「${filename}」`, 'warning');
+      }
+    }
+
+    // 打包 ZIP：直接使用已暫存的 Blob，不再在 ZIP 階段重新逐張抓圖
+    async function downloadAllAsZip() {
+      const activeSelected = getActiveSelectedItems();
+      if (activeSelected.length === 0) return;
+
+      const btn = document.getElementById('btnDownloadZip');
+      btn.disabled = true;
+      setFetchProgress(true, `正在組裝 ${activeSelected.length} 張已暫存圖片...`, 25);
+
       try {
         const zip = new JSZip();
-        const prod = (document.getElementById('inputProductName').value.trim() || 'Product').replace(/[\\/:*?"<>|]/g, '-');
-        const col = (document.getElementById('inputColor').value.trim() || 'Color').replace(/[\\/:*?"<>|]/g, '-');
-        const fmt = document.getElementById('selectOutputFormat').value;
-        let ok = 0; const miss = [];
-        for (let i = 0; i < sel.length; i++) {
-          const it = sel[i], nm = _0xName(i, it.ext);
-          _0xP(true, `打包第 ${i+1}/${sel.length} 張：${nm}`, 25 + Math.round(((i+1)/sel.length)*60));
-          if (!it.cachedRawBlob) { it.cacheMiss = true; miss.push(`${nm} -> ${it.url}`); continue; }
-          zip.file(nm, await _0xConv(it, it.cachedRawBlob, fmt)); ok++;
+        const product = (document.getElementById('inputProductName').value.trim() || 'Product').replace(/[\\/:*?"<>|]/g, '-');
+        const color = (document.getElementById('inputColor').value.trim() || 'Color').replace(/[\\/:*?"<>|]/g, '-');
+        const targetFormat = document.getElementById('selectOutputFormat').value;
+
+        let successCount = 0;
+        const uncachedList = [];
+
+        for (let i = 0; i < activeSelected.length; i++) {
+          const item = activeSelected[i];
+          const filename = generateNewFilename(i, item.ext);
+          const pct = 25 + Math.round(((i + 1) / activeSelected.length) * 60);
+          setFetchProgress(true, `正在打包第 ${i + 1}/${activeSelected.length} 張：${filename}`, pct);
+
+          if (!item.cachedRawBlob) {
+            item.cacheMiss = true;
+            uncachedList.push(`${filename} -> ${item.url}`);
+            continue;
+          }
+
+          const finalBlob = await convertBlobFormat(item, item.cachedRawBlob, targetFormat);
+          zip.file(filename, finalBlob);
+          successCount++;
         }
-        _0x9a7();
-        if (!ok) throw new Error('已選圖片皆未進入暫存');
-        if (miss.length) zip.file('_未進入暫存的圖片網址.txt', miss.join('\n'));
-        _0xP(true, '壓縮產生 ZIP...', 94);
-        saveAs(await zip.generateAsync({ type: 'blob' }), `${prod}-${col}-images.zip`);
-        _0xP(false);
-        _0xT(miss.length ? `已打包 ${ok} 張，另有 ${miss.length} 張未暫存` : `已完成打包全部 ${ok} 張圖片！`, miss.length ? 'warning' : 'success');
-      } catch (e) { _0xP(false); _0xT('打包失敗：' + e.message, 'error'); }
-      finally { btn.disabled = false; }
+
+        renderAll();
+
+        if (successCount === 0) {
+          throw new Error('已選圖片皆未被瀏覽器跨網域暫存；可先「複製圖片網址清單」或點擊「需另存」卡片開原圖儲存');
+        }
+
+        if (uncachedList.length > 0) {
+          zip.file('_未進入暫存的圖片網址.txt', uncachedList.join('\n'));
+        }
+
+        setFetchProgress(true, '正在壓縮產生 ZIP 檔案...', 94);
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        saveAs(zipBlob, `${product}-${color}-images.zip`);
+
+        setFetchProgress(false);
+
+        if (uncachedList.length > 0) {
+          showToast(
+            `已打包 ${successCount} 張暫存圖片；另有 ${uncachedList.length} 張未進暫存（已附在 ZIP 內的文字檔），卡片上標示「需另存」`,
+            'warning'
+          );
+        } else {
+          showToast(`已完成打包並下載全部 ${successCount} 張圖片（零重抓）！`, 'success');
+        }
+      } catch (err) {
+        setFetchProgress(false);
+        showToast('打包下載失敗：' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+      }
     }
   </script>
 </body>
