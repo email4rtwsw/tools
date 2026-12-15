@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>工具箱 | Toolbox</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            zinc: {
+              950: '#09090b',
+              900: '#18181b',
+              850: '#141417',
+              800: '#27272a',
+              400: '#a1a1aa',
+              100: '#f4f4f5',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    html, body {
+      height: 100dvh;
+      margin: 0;
+      padding: 0;
+      background-color: #09090b;
+      color: #fafafa;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+    }
+  </style>
+</head>
+<body class="h-[100dvh] w-full overflow-hidden bg-zinc-950 text-zinc-100 flex flex-col justify-between selection:bg-zinc-100 selection:text-zinc-950">
+
+  <!-- 微弱頂部氛圍光 -->
+  <div class="pointer-events-none fixed inset-x-0 top-0 h-56 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.06),transparent_70%)]"></div>
+
+  <!-- Topbar -->
+  <header class="relative z-10 w-full max-w-4xl mx-auto px-5 sm:px-8 pt-5 pb-3 flex items-center justify-between border-b border-zinc-800/80">
+    <div class="flex items-center gap-2.5">
+      <span class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-800 bg-zinc-900 text-zinc-200">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+        </svg>
+      </span>
+      <span class="text-sm font-semibold tracking-tight text-zinc-100">Toolbox</span>
+      <span class="hidden sm:inline-block rounded-full border border-zinc-800 bg-zinc-900/90 px-2 py-0.5 text-[11px] font-medium text-zinc-400">
+        100dvh
+      </span>
+    </div>
+
+    <a
+      href="https://email4rtwsw.github.io/tools/"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="inline-flex items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900/70 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
+    >
+      <span>工具總覽</span>
+      <svg class="h-3.5 w-3.5 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M7 17L17 7"/><path d="M7 7h10v10"/>
+      </svg>
+    </a>
+  </header>
+
+  <!-- Main Content (置中且完整落在 100dvh 內) -->
+  <main class="relative z-10 flex-1 w-full max-w-4xl mx-auto px-5 sm:px-8 flex flex-col justify-center py-4">
+    <div class="mb-6">
+      <p class="text-xs font-medium uppercase tracking-widest text-zinc-500 mb-1.5">Workspace Directory</p>
+      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-50">實用工具箱</h1>
+      <p class="text-sm text-zinc-400 mt-1">快速開啟常用網頁工具與整理好的工具列表。</p>
+    </div>
+
+    <!-- 工具卡片清單 -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <!-- 工具 1: Osprey 產品圖庫抓取 -->
+      <a
+        href="https://email4rtwsw.github.io/tools/get-osprey-product-gallery"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="group relative flex flex-col justify-between rounded-xl border border-zinc-800 bg-zinc-900/50 p-5 hover:border-zinc-700 hover:bg-zinc-900/90 transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-zinc-400"
+      >
+        <div>
+          <div class="flex items-center justify-between gap-3 mb-4">
+            <div class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-200 group-hover:border-zinc-700 group-hover:text-white transition-colors">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>
+                <circle cx="9" cy="9" r="2"/>
+                <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+              </svg>
+            </div>
+            <span class="inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1 text-xs font-medium text-zinc-300 group-hover:bg-zinc-100 group-hover:text-zinc-950 group-hover:border-zinc-100 transition-colors">
+              開啟工具
+              <svg class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 17L17 7"/><path d="M7 7h10v10"/>
+              </svg>
+            </span>
+          </div>
+
+          <h2 class="text-base font-semibold text-zinc-100 group-hover:text-white transition-colors">
+            Osprey 產品圖庫抓取器
+          </h2>
+          <p class="text-xs sm:text-sm text-zinc-400 mt-1 line-clamp-2">
+            抓取產品頁面圖片並依命名規則整理下載。
+          </p>
+        </div>
+
+        <div class="mt-5 pt-3 border-t border-zinc-800/80 flex items-center justify-between gap-2 text-[11px] font-mono text-zinc-500 group-hover:text-zinc-400 truncate">
+          <span class="truncate">email4rtwsw.github.io/tools/get-osprey-product-gallery</span>
+        </div>
+      </a>
+
+      <!-- 工具 2: Tools 首頁 / 全部工具 -->
+      <a
+        href="https://email4rtwsw.github.io/tools/"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="group relative flex flex-col justify-between rounded-xl border border-zinc-800 bg-zinc-900/50 p-5 hover:border-zinc-700 hover:bg-zinc-900/90 transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-zinc-400"
+      >
+        <div>
+          <div class="flex items-center justify-between gap-3 mb-4">
+            <div class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-200 group-hover:border-zinc-700 group-hover:text-white transition-colors">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="7" height="7" x="3" y="3" rx="1"/>
+                <rect width="7" height="7" x="14" y="3" rx="1"/>
+                <rect width="7" height="7" x="14" y="14" rx="1"/>
+                <rect width="7" height="7" x="3" y="14" rx="1"/>
+              </svg>
+            </div>
+            <span class="inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1 text-xs font-medium text-zinc-300 group-hover:bg-zinc-100 group-hover:text-zinc-950 group-hover:border-zinc-100 transition-colors">
+              前往首頁
+              <svg class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 17L17 7"/><path d="M7 7h10v10"/>
+              </svg>
+            </span>
+          </div>
+
+          <h2 class="text-base font-semibold text-zinc-100 group-hover:text-white transition-colors">
+            Tools 工具總集首頁
+          </h2>
+          <p class="text-xs sm:text-sm text-zinc-400 mt-1 line-clamp-2">
+            瀏覽所有已發布的網頁工具與入口列表。
+          </p>
+        </div>
+
+        <div class="mt-5 pt-3 border-t border-zinc-800/80 flex items-center justify-between gap-2 text-[11px] font-mono text-zinc-500 group-hover:text-zinc-400 truncate">
+          <span class="truncate">email4rtwsw.github.io/tools/</span>
+        </div>
+      </a>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="relative z-10 w-full max-w-4xl mx-auto px-5 sm:px-8 py-3.5 border-t border-zinc-800/80 flex items-center justify-between text-xs text-zinc-500">
+    <span>shadcn dark aesthetic</span>
+    <span>Single-viewport layout</span>
+  </footer>
+
+</body>
+</html>
